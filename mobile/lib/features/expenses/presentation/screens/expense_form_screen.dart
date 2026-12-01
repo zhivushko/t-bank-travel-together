@@ -617,7 +617,6 @@ class _MainInputsCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(TravelRadii.card),
-        side: const BorderSide(color: TravelColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
@@ -837,7 +836,6 @@ class _MetadataCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(TravelRadii.card),
-        side: const BorderSide(color: TravelColors.border),
       ),
       child: Column(
         children: [
@@ -950,7 +948,6 @@ class _SplitSectionCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(TravelRadii.card),
-        side: const BorderSide(color: TravelColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),

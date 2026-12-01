@@ -176,9 +176,6 @@ class _NotificationTile extends StatelessWidget {
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(TravelRadii.button),
-            border: Border.all(
-              color: unread ? TravelColors.yellow : TravelColors.border,
-            ),
           ),
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.start,

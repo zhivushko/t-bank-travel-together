@@ -386,8 +386,9 @@ class _SuggestedTransferCard extends StatelessWidget {
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     style: OutlinedButton.styleFrom(
+                      backgroundColor: TravelColors.secondarySurface,
                       foregroundColor: TravelColors.text,
-                      side: const BorderSide(color: TravelColors.border),
+                      side: BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(TravelRadii.chip),
                       ),
@@ -541,8 +542,9 @@ class _SettlementTransferCard extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: isUpdating ? null : onReject,
                     style: OutlinedButton.styleFrom(
+                      backgroundColor: TravelColors.dangerBackground,
                       foregroundColor: TravelColors.danger,
-                      side: const BorderSide(color: TravelColors.danger),
+                      side: BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(TravelRadii.chip),
                       ),

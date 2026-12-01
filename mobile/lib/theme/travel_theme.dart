@@ -14,7 +14,6 @@ abstract final class TravelColors {
   static const success = Color(0xFF1A7F4B);
 
   static const warningBackground = Color(0xFFFFF3E0);
-  static const warningBorder = Color(0xFFFFB74D);
   static const warning = Color(0xFFB25000);
 
   static const dangerBackground = Color(0xFFFFECEB);
@@ -50,13 +49,11 @@ abstract final class TravelRadii {
 abstract final class TravelDecorations {
   static BoxDecoration card({
     Color color = TravelColors.surface,
-    Color borderColor = TravelColors.border,
     double radius = TravelRadii.card,
   }) {
     return BoxDecoration(
       color: color,
       borderRadius: BorderRadius.circular(radius),
-      border: Border.all(color: borderColor),
     );
   }
 }
@@ -134,7 +131,6 @@ ThemeData buildTravelTheme() {
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.all(Radius.circular(TravelRadii.card)),
-        side: BorderSide(color: TravelColors.border),
       ),
     ),
     dialogTheme: const DialogThemeData(
@@ -178,7 +174,7 @@ ThemeData buildTravelTheme() {
       style: OutlinedButton.styleFrom(
         backgroundColor: TravelColors.surface,
         foregroundColor: TravelColors.text,
-        side: const BorderSide(color: TravelColors.border),
+        side: BorderSide.none,
         shape: buttonShape,
         minimumSize: const Size(0, 48),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 15),
@@ -189,10 +185,7 @@ ThemeData buildTravelTheme() {
       fillColor: TravelColors.secondarySurface,
       border: fieldBorder,
       enabledBorder: fieldBorder,
-      focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.all(Radius.circular(TravelRadii.field)),
-        borderSide: BorderSide(color: TravelColors.text),
-      ),
+      focusedBorder: fieldBorder,
     ),
     dividerTheme: const DividerThemeData(
       color: TravelColors.border,

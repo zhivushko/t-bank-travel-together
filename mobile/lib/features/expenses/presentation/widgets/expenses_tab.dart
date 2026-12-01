@@ -278,7 +278,6 @@ class _SummaryCard extends StatelessWidget {
               decoration: BoxDecoration(
                 color: TravelColors.warningBackground,
                 borderRadius: BorderRadius.circular(TravelRadii.chip),
-                border: Border.all(color: TravelColors.warningBorder),
               ),
               child: Text(
                 AppStrings.disputedCountBadge(disputedCount),
@@ -424,9 +423,6 @@ class _FilterChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
             borderRadius: BorderRadius.circular(TravelRadii.chip),
-            border: Border.all(
-              color: isSelected ? TravelColors.yellow : TravelColors.border,
-            ),
           ),
           child: Text(
             label,

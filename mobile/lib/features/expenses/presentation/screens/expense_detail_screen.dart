@@ -307,7 +307,6 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
               padding: const EdgeInsets.all(14),
               decoration: TravelDecorations.card(
                 color: TravelColors.warningBackground,
-                borderColor: TravelColors.warningBorder,
                 radius: TravelRadii.button,
               ),
               child: Row(
@@ -766,10 +765,11 @@ class _DisputeCard extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: busy ? null : onCancel,
                     style: OutlinedButton.styleFrom(
+                      backgroundColor: TravelColors.surface,
                       foregroundColor: TravelColors.text,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: const Size(0, 44),
-                      side: const BorderSide(color: TravelColors.border),
+                      side: BorderSide.none,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(TravelRadii.chip),
                       ),

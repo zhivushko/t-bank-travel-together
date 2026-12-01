@@ -29,11 +29,7 @@ class ExpenseCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(TravelRadii.card),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: TravelDecorations.card(
-            borderColor: isDisputed
-                ? TravelColors.warningBorder.withValues(alpha: 0.7)
-                : TravelColors.border,
-          ),
+          decoration: TravelDecorations.card(),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
@@ -116,7 +112,6 @@ class ExpenseCard extends StatelessWidget {
                       const _StatusBadge(
                         text: AppStrings.disputedBadge,
                         backgroundColor: TravelColors.warningBackground,
-                        borderColor: TravelColors.warningBorder,
                         textColor: TravelColors.warning,
                       ),
                     if (!expense.isSynced)
@@ -158,14 +153,12 @@ class _StatusBadge extends StatelessWidget {
     required this.text,
     required this.backgroundColor,
     required this.textColor,
-    this.borderColor,
   });
 
   final IconData? icon;
   final String text;
   final Color backgroundColor;
   final Color textColor;
-  final Color? borderColor;
 
   @override
   Widget build(BuildContext context) {
@@ -174,7 +167,6 @@ class _StatusBadge extends StatelessWidget {
       decoration: BoxDecoration(
         color: backgroundColor,
         borderRadius: BorderRadius.circular(TravelRadii.badge),
-        border: borderColor != null ? Border.all(color: borderColor!) : null,
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,

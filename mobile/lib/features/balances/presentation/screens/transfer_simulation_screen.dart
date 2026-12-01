@@ -150,11 +150,7 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
                       selected: selected,
                       selectedColor: TravelColors.yellow,
                       backgroundColor: TravelColors.surface,
-                      side: BorderSide(
-                        color: selected
-                            ? TravelColors.text
-                            : TravelColors.border,
-                      ),
+                      side: BorderSide.none,
                       onSelected: isSubmitting
                           ? null
                           : (_) => setState(() => _selectedSticker = sticker),
@@ -175,18 +171,9 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
                   controller: _commentController,
                   enabled: !isSubmitting,
                   maxLines: 3,
-                  decoration: InputDecoration(
+                  decoration: const InputDecoration(
                     hintText: AppStrings.transferCommentHint,
-                    filled: true,
                     fillColor: TravelColors.surface,
-                    border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(TravelRadii.field),
-                      borderSide: const BorderSide(color: TravelColors.border),
-                    ),
-                    enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(TravelRadii.field),
-                      borderSide: const BorderSide(color: TravelColors.border),
-                    ),
                   ),
                 ),
                 const SizedBox(height: 24),
@@ -313,11 +300,10 @@ class _BankOptionCard extends StatelessWidget {
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
           decoration: BoxDecoration(
+            color: selected
+                ? TravelColors.unreadNotificationBackground
+                : TravelColors.surface,
             borderRadius: BorderRadius.circular(TravelRadii.field),
-            border: Border.all(
-              color: selected ? TravelColors.text : TravelColors.border,
-              width: selected ? 2 : 1,
-            ),
           ),
           child: Column(
             children: [
