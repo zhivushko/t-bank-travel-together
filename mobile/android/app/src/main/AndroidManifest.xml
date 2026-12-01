@@ -3,7 +3,7 @@
 
     <application
         android:allowBackup="false"
-        android:label="mobile"
+        android:label="T Together"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

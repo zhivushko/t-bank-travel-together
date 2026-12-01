@@ -1,6 +1,6 @@
 abstract final class AppStrings {
-  static const appTitle = 'Путешествуем вместе';
-  static const demoAppTitle = 'Т-Путешествия';
+  static const appTitle = 'T Together';
+  static const demoAppTitle = 'T Together';
   static const cancel = 'Отмена';
   static const back = 'Назад';
   static const save = 'Сохранить';
