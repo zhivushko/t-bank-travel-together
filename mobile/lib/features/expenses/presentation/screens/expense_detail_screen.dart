@@ -821,33 +821,51 @@ class _DisputeCard extends StatelessWidget {
             Row(
               children: [
                 Expanded(
+                  flex: 2,
                   child: OutlinedButton(
                     onPressed: busy ? null : onCancel,
                     style: OutlinedButton.styleFrom(
                       foregroundColor: ExpenseColors.textPrimary,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 44),
                       side: const BorderSide(color: ExpenseColors.border),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text('Отменить'),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Отменить',
+                        maxLines: 1,
+                        softWrap: false,
+                      ),
+                    ),
                   ),
                 ),
                 const SizedBox(width: 8),
                 Expanded(
+                  flex: 3,
                   child: ElevatedButton(
                     onPressed: busy ? null : onResolve,
                     style: ElevatedButton.styleFrom(
                       backgroundColor: ExpenseColors.primaryYellow,
                       foregroundColor: ExpenseColors.textPrimary,
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      minimumSize: const Size(0, 44),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(12),
                       ),
                     ),
-                    child: const Text(
-                      'Урегулировать',
-                      style: TextStyle(fontWeight: FontWeight.w700),
+                    child: const FittedBox(
+                      fit: BoxFit.scaleDown,
+                      child: Text(
+                        'Урегулировать',
+                        maxLines: 1,
+                        softWrap: false,
+                        style: TextStyle(fontWeight: FontWeight.w700),
+                      ),
                     ),
                   ),
                 ),
