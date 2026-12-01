@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../data/notifications_repository.dart';
 import '../../domain/models/app_notification.dart';
 
@@ -8,7 +10,6 @@ typedef NotificationDeepLinkHandler = void Function(
   String targetId,
 );
 
-/// Opens the notifications bottom sheet and forwards deep-link taps.
 Future<void> showNotificationsSheet(
   BuildContext context, {
   required NotificationsRepository repository,
@@ -17,9 +18,11 @@ Future<void> showNotificationsSheet(
   return showModalBottomSheet<void>(
     context: context,
     isScrollControlled: true,
-    backgroundColor: Colors.white,
+    backgroundColor: TravelColors.surface,
     shape: const RoundedRectangleBorder(
-      borderRadius: BorderRadius.vertical(top: Radius.circular(22)),
+      borderRadius: BorderRadius.vertical(
+        top: Radius.circular(TravelRadii.dialog),
+      ),
     ),
     builder: (sheetContext) => DraggableScrollableSheet(
       initialChildSize: 0.7,
@@ -64,7 +67,7 @@ class NotificationsSheet extends StatelessWidget {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                color: const Color(0xFFE5E8EC),
+                color: TravelColors.border,
                 borderRadius: BorderRadius.circular(2),
               ),
             ),
@@ -74,11 +77,11 @@ class NotificationsSheet extends StatelessWidget {
                 children: [
                   const Expanded(
                     child: Text(
-                      'Уведомления',
+                      AppStrings.notificationsTitle,
                       style: TextStyle(
                         fontSize: 19,
                         fontWeight: FontWeight.w700,
-                        color: Color(0xFF191C1F),
+                        color: TravelColors.text,
                       ),
                     ),
                   ),
@@ -86,55 +89,60 @@ class NotificationsSheet extends StatelessWidget {
                     TextButton(
                       onPressed: repository.markAllAsRead,
                       child: const Text(
-                        'Прочитать все',
+                        AppStrings.markAllAsRead,
                         style: TextStyle(
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF191C1F),
+                          color: TravelColors.text,
                         ),
                       ),
                     ),
                 ],
               ),
             ),
-            const Divider(height: 1, color: Color(0xFFE5E8EC)),
+            const Divider(height: 1, color: TravelColors.border),
             Expanded(
               child: repository.isLoading && items.isEmpty
-                  ? const Center(child: CircularProgressIndicator())
+                  ? const Center(
+                      child: CircularProgressIndicator(
+                        color: TravelColors.yellow,
+                      ),
+                    )
                   : items.isEmpty
-                      ? const Center(
-                          child: Text(
-                            'Уведомлений пока нет',
-                            style: TextStyle(
-                              fontSize: 15,
-                              color: Color(0xFF79808A),
-                            ),
-                          ),
-                        )
-                      : RefreshIndicator(
-                          onRefresh: repository.loadNotifications,
-                          child: ListView.separated(
-                            controller: scrollController,
-                            padding: const EdgeInsets.all(16),
-                            itemCount: items.length,
-                            separatorBuilder: (_, _) =>
-                                const SizedBox(height: 10),
-                            itemBuilder: (context, index) {
-                              final item = items[index];
-                              return _NotificationTile(
-                                notification: item,
-                                onTap: () async {
-                                  await repository.markAsRead(item.id);
-                                  if (item.hasDeepLink) {
-                                    onNavigate?.call(
-                                      item.targetType!,
-                                      item.targetId!,
-                                    );
-                                  }
-                                },
-                              );
-                            },
-                          ),
+                  ? const Center(
+                      child: Text(
+                        AppStrings.notificationsEmpty,
+                        style: TextStyle(
+                          fontSize: 15,
+                          color: TravelColors.secondaryText,
                         ),
+                      ),
+                    )
+                  : RefreshIndicator(
+                      color: TravelColors.text,
+                      backgroundColor: TravelColors.yellow,
+                      onRefresh: repository.loadNotifications,
+                      child: ListView.separated(
+                        controller: scrollController,
+                        padding: const EdgeInsets.all(16),
+                        itemCount: items.length,
+                        separatorBuilder: (_, _) => const SizedBox(height: 10),
+                        itemBuilder: (context, index) {
+                          final item = items[index];
+                          return _NotificationTile(
+                            notification: item,
+                            onTap: () async {
+                              await repository.markAsRead(item.id);
+                              if (item.hasDeepLink) {
+                                onNavigate?.call(
+                                  item.targetType!,
+                                  item.targetId!,
+                                );
+                              }
+                            },
+                          );
+                        },
+                      ),
+                    ),
             ),
           ],
         );
@@ -157,19 +165,19 @@ class _NotificationTile extends StatelessWidget {
     final unread = !notification.isRead;
 
     return Material(
-      color: unread ? const Color(0xFFFFFBE6) : const Color(0xFFF6F7F8),
-      borderRadius: BorderRadius.circular(16),
+      color: unread
+          ? TravelColors.unreadNotificationBackground
+          : TravelColors.background,
+      borderRadius: BorderRadius.circular(TravelRadii.button),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(16),
+        borderRadius: BorderRadius.circular(TravelRadii.button),
         child: Container(
           padding: const EdgeInsets.all(14),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(TravelRadii.button),
             border: Border.all(
-              color: unread
-                  ? const Color(0xFFFFDD2D)
-                  : const Color(0xFFE5E8EC),
+              color: unread ? TravelColors.yellow : TravelColors.border,
             ),
           ),
           child: Row(
@@ -181,9 +189,7 @@ class _NotificationTile extends StatelessWidget {
                 height: 8,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
-                  color: unread
-                      ? const Color(0xFFD92D20)
-                      : Colors.transparent,
+                  color: unread ? TravelColors.danger : Colors.transparent,
                 ),
               ),
               const SizedBox(width: 10),
@@ -195,9 +201,8 @@ class _NotificationTile extends StatelessWidget {
                       notification.title,
                       style: TextStyle(
                         fontSize: 15,
-                        fontWeight:
-                            unread ? FontWeight.w700 : FontWeight.w600,
-                        color: const Color(0xFF191C1F),
+                        fontWeight: unread ? FontWeight.w700 : FontWeight.w600,
+                        color: TravelColors.text,
                       ),
                     ),
                     if (notification.body.isNotEmpty) ...[
@@ -206,18 +211,18 @@ class _NotificationTile extends StatelessWidget {
                         notification.body,
                         style: const TextStyle(
                           fontSize: 13,
-                          color: Color(0xFF79808A),
+                          color: TravelColors.secondaryText,
                         ),
                       ),
                     ],
                     if (notification.hasDeepLink) ...[
                       const SizedBox(height: 6),
                       const Text(
-                        'Открыть →',
+                        AppStrings.openLink,
                         style: TextStyle(
                           fontSize: 12,
                           fontWeight: FontWeight.w600,
-                          color: Color(0xFF191C1F),
+                          color: TravelColors.text,
                         ),
                       ),
                     ],

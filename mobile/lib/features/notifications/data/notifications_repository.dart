@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
+import '../../../l10n/app_strings.dart';
 import '../domain/models/app_notification.dart';
 import 'notifications_remote_data_source.dart';
 import 'notifications_socket_service.dart';
 
-/// State holder for notifications list, real-time WS unread count, and read state.
 class NotificationsRepository extends ChangeNotifier {
   NotificationsRepository({
     required this.remote,
@@ -53,7 +53,7 @@ class NotificationsRepository extends ChangeNotifier {
     } on NotificationsApiException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
-      _errorMessage = 'Не удалось загрузить уведомления: $e';
+      _errorMessage = AppStrings.notificationsLoadError(e);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -95,7 +95,7 @@ class NotificationsRepository extends ChangeNotifier {
     try {
       await remote.markAsRead(notificationId);
     } catch (_) {
-      // Keep optimistic read state so deep-link navigation isn't blocked.
+      return;
     }
   }
 
@@ -108,7 +108,7 @@ class NotificationsRepository extends ChangeNotifier {
     try {
       await remote.markAllAsRead();
     } catch (_) {
-      // Keep optimistic read state; next fetch will reconcile if needed.
+      return;
     }
   }
 

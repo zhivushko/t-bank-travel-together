@@ -1,4 +1,3 @@
-/// Converts various backend money representations to integer kopecks.
 int parseMoneyKopecks(dynamic raw) {
   if (raw is int) return raw;
   if (raw is double) return (raw * 100).round();
@@ -12,7 +11,6 @@ int parseMoneyKopecks(dynamic raw) {
   return 0;
 }
 
-/// Formats integer kopecks into Russian ruble string (e.g. `1 250 ₽`).
 String formatKopecks(int kopecks, {bool showPlus = false}) {
   final isNegative = kopecks < 0;
   final abs = kopecks.abs();

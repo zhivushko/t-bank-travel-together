@@ -1,9 +1,9 @@
+import '../../../../l10n/app_strings.dart';
 import 'dispute.dart';
 import 'expense_category.dart';
 import 'expense_share.dart';
 import 'split_type.dart';
 
-/// Trip expense domain entity with split shares, optional receipt, and disputes.
 class Expense {
   const Expense({
     this.id,
@@ -32,8 +32,6 @@ class Expense {
   final String clientTempId;
   final String tripId;
   final String title;
-
-  /// Total expense amount in integer kopecks.
   final int amountKopecks;
   final ExpenseCategory category;
   final String payerId;
@@ -43,24 +41,16 @@ class Expense {
   final String? planEventTitle;
   final SplitType splitType;
   final List<ExpenseShare> shares;
-
-  /// Uploaded receipt URL returned by `POST /files/upload`.
   final String? receiptUrl;
-
-  /// Local image file path kept while offline until uploaded.
   final String? localReceiptPath;
-
-  /// True when the backend flags `is_disputed` or any dispute is [DisputeStatus.open].
   final bool isDisputed;
   final List<Dispute> disputes;
   final DateTime expenseDate;
   final DateTime createdAt;
   final bool isSynced;
 
-  /// Stable key across offline creation and server sync.
   String get effectiveId => id ?? clientTempId;
 
-  /// Computed disputed state combining server flag and open local disputes.
   bool get hasActiveDispute =>
       isDisputed || disputes.any((dispute) => dispute.status.isOpen);
 
@@ -84,11 +74,10 @@ class Expense {
       clientTempId: tempId,
       tripId: (json['trip_id'] ?? '').toString(),
       title: (json['title'] ?? '').toString(),
-      amountKopecks:
-          _parseKopecks(json['amount_kopecks'] ?? json['amount']),
+      amountKopecks: _parseKopecks(json['amount_kopecks'] ?? json['amount']),
       category: ExpenseCategory.fromApi(json['category'] as String?),
       payerId: (json['payer_id'] ?? '').toString(),
-      payerName: (json['payer_name'] ?? 'Участник').toString(),
+      payerName: (json['payer_name'] ?? AppStrings.memberFallback).toString(),
       planEventId: json['plan_event_id']?.toString(),
       planEventClientTempId: json['plan_event_client_temp_id']?.toString(),
       planEventTitle: json['plan_event_title'] as String?,
@@ -138,7 +127,6 @@ class Expense {
     };
   }
 
-  /// Request body for `POST /trips/{tripId}/expenses`.
   Map<String, dynamic> toCreatePayload() {
     return {
       'client_temp_id': clientTempId,
@@ -149,17 +137,18 @@ class Expense {
       if (planEventId != null) 'plan_event_id': planEventId,
       'split_type': splitType.apiValue,
       'shares': shares
-          .map((share) => {
-                'user_id': share.userId,
-                'amount_kopecks': share.amountKopecks,
-              })
+          .map(
+            (share) => {
+              'user_id': share.userId,
+              'amount_kopecks': share.amountKopecks,
+            },
+          )
           .toList(),
       if (receiptUrl != null) 'receipt_url': receiptUrl,
       'expense_date': expenseDate.toIso8601String(),
     };
   }
 
-  /// Request body for `PATCH /expenses/{expenseId}`.
   Map<String, dynamic> toUpdatePayload() {
     return {
       'title': title,
@@ -169,10 +158,12 @@ class Expense {
       'plan_event_id': planEventId,
       'split_type': splitType.apiValue,
       'shares': shares
-          .map((share) => {
-                'user_id': share.userId,
-                'amount_kopecks': share.amountKopecks,
-              })
+          .map(
+            (share) => {
+              'user_id': share.userId,
+              'amount_kopecks': share.amountKopecks,
+            },
+          )
           .toList(),
       'receipt_url': receiptUrl,
       'expense_date': expenseDate.toIso8601String(),
@@ -217,8 +208,9 @@ class Expense {
       planEventClientTempId: clearPlanEvent
           ? null
           : (planEventClientTempId ?? this.planEventClientTempId),
-      planEventTitle:
-          clearPlanEvent ? null : (planEventTitle ?? this.planEventTitle),
+      planEventTitle: clearPlanEvent
+          ? null
+          : (planEventTitle ?? this.planEventTitle),
       splitType: splitType ?? this.splitType,
       shares: shares ?? this.shares,
       receiptUrl: clearReceiptUrl ? null : (receiptUrl ?? this.receiptUrl),

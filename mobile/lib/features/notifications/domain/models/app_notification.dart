@@ -1,4 +1,3 @@
-/// In-app notification with optional deep-link target (`targetType` + `targetId`).
 class AppNotification {
   const AppNotification({
     required this.id,

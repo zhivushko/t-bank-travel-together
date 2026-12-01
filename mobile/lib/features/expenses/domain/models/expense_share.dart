@@ -1,4 +1,5 @@
-/// Single participant's monetary share of an expense, stored in kopecks.
+import '../../../../l10n/app_strings.dart';
+
 class ExpenseShare {
   const ExpenseShare({
     required this.userId,
@@ -8,15 +9,14 @@ class ExpenseShare {
 
   final String userId;
   final String userName;
-
-  /// Share amount in integer kopecks to prevent floating-point rounding drift.
   final int amountKopecks;
 
   factory ExpenseShare.fromJson(Map<String, dynamic> json) {
     return ExpenseShare(
       userId: (json['user_id'] ?? json['userId'] ?? '').toString(),
       userName:
-          (json['user_name'] ?? json['userName'] ?? 'Участник').toString(),
+          (json['user_name'] ?? json['userName'] ?? AppStrings.memberFallback)
+              .toString(),
       amountKopecks: _parseKopecks(json['amount_kopecks'] ?? json['amount']),
     );
   }

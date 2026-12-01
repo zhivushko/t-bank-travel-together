@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../domain/models/expense_category.dart';
 
 class ExpenseUiHelpers {
@@ -57,49 +59,37 @@ class ExpenseUiHelpers {
   static Color categoryBgColor(ExpenseCategory category) {
     switch (category) {
       case ExpenseCategory.food:
-        return const Color(0xFFFFF2DF);
+        return TravelColors.categoryFoodBackground;
       case ExpenseCategory.housing:
-        return const Color(0xFFEAF2FF);
+        return TravelColors.categoryHousingBackground;
       case ExpenseCategory.transport:
-        return const Color(0xFFE9F7EF);
+        return TravelColors.categoryTransportBackground;
       case ExpenseCategory.tickets:
-        return const Color(0xFFF3EBFF);
+        return TravelColors.categoryTicketsBackground;
       case ExpenseCategory.entertainment:
-        return const Color(0xFFFFEBF2);
+        return TravelColors.categoryEntertainmentBackground;
       case ExpenseCategory.other:
-        return const Color(0xFFF0F2F5);
+        return TravelColors.secondarySurface;
     }
   }
 
   static Color categoryIconColor(ExpenseCategory category) {
     switch (category) {
       case ExpenseCategory.food:
-        return const Color(0xFFC76B00);
+        return TravelColors.categoryFoodIcon;
       case ExpenseCategory.housing:
-        return const Color(0xFF1F6FEB);
+        return TravelColors.categoryHousingIcon;
       case ExpenseCategory.transport:
-        return const Color(0xFF1A7F4B);
+        return TravelColors.categoryTransportIcon;
       case ExpenseCategory.tickets:
-        return const Color(0xFF7A3E9D);
+        return TravelColors.categoryTicketsIcon;
       case ExpenseCategory.entertainment:
-        return const Color(0xFFC2185B);
+        return TravelColors.categoryEntertainmentIcon;
       case ExpenseCategory.other:
-        return const Color(0xFF5A6270);
+        return TravelColors.secondaryText;
     }
   }
 
-  static String pluralizeExpenses(int count) {
-    final mod100 = count % 100;
-    final mod10 = count % 10;
-    if (mod100 >= 11 && mod100 <= 14) {
-      return '$count трат';
-    }
-    if (mod10 == 1) {
-      return '$count трата';
-    }
-    if (mod10 >= 2 && mod10 <= 4) {
-      return '$count траты';
-    }
-    return '$count трат';
-  }
+  static String pluralizeExpenses(int count) =>
+      AppStrings.pluralizeExpenses(count);
 }

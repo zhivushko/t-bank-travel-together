@@ -1,21 +1,18 @@
-/// Supported categories for a trip expense.
+import '../../../../l10n/app_strings.dart';
+
 enum ExpenseCategory {
-  food('FOOD', 'Еда'),
-  housing('HOUSING', 'Жильё'),
-  transport('TRANSPORT', 'Транспорт'),
-  tickets('TICKETS', 'Билеты'),
-  entertainment('ENTERTAINMENT', 'Развлечения'),
-  other('OTHER', 'Другое');
+  food('FOOD', AppStrings.categoryFood),
+  housing('HOUSING', AppStrings.categoryHousing),
+  transport('TRANSPORT', AppStrings.categoryTransport),
+  tickets('TICKETS', AppStrings.categoryTickets),
+  entertainment('ENTERTAINMENT', AppStrings.categoryEntertainment),
+  other('OTHER', AppStrings.categoryOther);
 
   const ExpenseCategory(this.apiValue, this.label);
 
-  /// Backend wire identifier.
   final String apiValue;
-
-  /// Human-readable Russian label matching the design mockups.
   final String label;
 
-  /// Parses an [ExpenseCategory] from a backend string, falling back to [other].
   static ExpenseCategory fromApi(String? value) {
     if (value == null) return ExpenseCategory.other;
     final normalized = value.trim().toUpperCase();

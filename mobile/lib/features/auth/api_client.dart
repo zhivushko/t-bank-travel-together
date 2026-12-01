@@ -1,6 +1,8 @@
 import 'dart:convert';
 import 'dart:io';
 
+import '../../l10n/app_strings.dart';
+
 typedef Json = Map<String, dynamic>;
 
 class ApiException implements Exception {
@@ -55,11 +57,11 @@ class ApiClient {
             if (decoded is Map && decoded['detail'] is String) {
               detail = decoded['detail'] as String;
             }
-          } on FormatException {
-            // Proxies can return HTML error pages.
+          } on FormatException catch (_) {
+            detail = null;
           }
           throw ApiException(
-            detail ?? 'Ошибка сервера (${response.statusCode})',
+            detail ?? AppStrings.serverError(response.statusCode),
             response.statusCode,
           );
         }
@@ -68,12 +70,12 @@ class ApiClient {
             : jsonDecode(content) as Json;
       })().timeout(
         const Duration(seconds: 20),
-        onTimeout: () => throw const ApiException('Сервер не ответил вовремя'),
+        onTimeout: () => throw const ApiException(AppStrings.timeoutError),
       );
     } on IOException {
-      throw const ApiException('Не удалось подключиться к серверу');
+      throw const ApiException(AppStrings.connectionError);
     } on FormatException {
-      throw const ApiException('Некорректный ответ сервера');
+      throw const ApiException(AppStrings.invalidServerResponse);
     }
   }
 

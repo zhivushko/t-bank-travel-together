@@ -2,11 +2,12 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../data/expenses_repository.dart';
 import '../../domain/models/dispute.dart';
 import '../../domain/models/expense.dart';
 import '../../domain/utils/split_calculator.dart';
-import '../theme/expense_theme.dart';
 import '../widgets/expense_ui_helpers.dart';
 import 'create_dispute_screen.dart';
 
@@ -99,8 +100,8 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
       });
       _showMessage(
         updated.disputes.last.isSynced
-            ? 'Спор открыт'
-            : 'Спор сохранён в оффлайн-очередь',
+            ? AppStrings.disputeOpened
+            : AppStrings.disputeQueued,
       );
     } catch (e) {
       if (mounted) _showMessage(e.toString());
@@ -130,8 +131,8 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
         _expense = updated;
       });
       final label = targetStatus == DisputeStatus.resolved
-          ? 'Спор урегулирован'
-          : 'Спор отменён';
+          ? AppStrings.disputeResolvedMessage
+          : AppStrings.disputeCancelledMessage;
       _showMessage(label);
     } catch (e) {
       if (mounted) _showMessage(e.toString());
@@ -148,49 +149,32 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
       context: context,
       builder: (dialogContext) {
         return AlertDialog(
-          backgroundColor: ExpenseColors.surface,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(20),
-          ),
           title: Text(
-            isResolve ? 'Урегулировать спор?' : 'Отменить спор?',
-            style: const TextStyle(
-              fontSize: 18,
-              fontWeight: FontWeight.w700,
-              color: ExpenseColors.textPrimary,
-            ),
+            isResolve
+                ? AppStrings.resolveDisputeTitle
+                : AppStrings.cancelDisputeTitle,
           ),
           content: TextField(
             controller: controller,
             maxLines: 3,
             minLines: 2,
-            decoration: InputDecoration(
-              hintText: 'Комментарий к решению (необязательно)',
-              filled: true,
-              fillColor: ExpenseColors.surfaceSecondary,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(12),
-                borderSide: BorderSide.none,
-              ),
+            decoration: const InputDecoration(
+              hintText: AppStrings.resolutionCommentHint,
             ),
           ),
           actions: [
             TextButton(
               onPressed: () => Navigator.of(dialogContext).pop(),
-              child: const Text('Назад'),
+              child: const Text(AppStrings.back),
             ),
-            ElevatedButton(
+            FilledButton(
               onPressed: () =>
                   Navigator.of(dialogContext).pop(controller.text.trim()),
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ExpenseColors.primaryYellow,
-                foregroundColor: ExpenseColors.textPrimary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(12),
-                ),
+              child: Text(
+                isResolve
+                    ? AppStrings.resolveAction
+                    : AppStrings.cancelDisputeAction,
               ),
-              child: Text(isResolve ? 'Урегулировать' : 'Отменить спор'),
             ),
           ],
         );
@@ -241,38 +225,27 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
         _expense.disputes.where((d) => d.status.isOpen).length;
 
     return Scaffold(
-      backgroundColor: ExpenseColors.background,
+      backgroundColor: TravelColors.background,
       appBar: AppBar(
-        backgroundColor: ExpenseColors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        foregroundColor: ExpenseColors.textPrimary,
-        title: const Text(
-          'Детали расхода',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: ExpenseColors.textPrimary,
-          ),
-        ),
+        title: const Text(AppStrings.expenseDetailsTitle),
         actions: [
           if (widget.onEditTap != null)
             IconButton(
               onPressed: _busy ? null : _handleEdit,
-              tooltip: 'Редактировать',
+              tooltip: AppStrings.edit,
               icon: const Icon(Icons.edit_outlined),
             ),
         ],
       ),
       body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+        padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
         children: [
           Text(
             SplitCalculator.formatKopecks(_expense.amountKopecks),
             style: const TextStyle(
               fontSize: 32,
               fontWeight: FontWeight.w800,
-              color: ExpenseColors.textPrimary,
+              color: TravelColors.text,
               letterSpacing: -0.5,
             ),
           ),
@@ -282,15 +255,19 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w600,
-              color: ExpenseColors.textPrimary,
+              color: TravelColors.text,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            '${_expense.category.label} • ${ExpenseUiHelpers.formatShortDate(_expense.expenseDate)} • Оплатил: ${_expense.payerName}',
+            AppStrings.paidBySubtitle(
+              _expense.category.label,
+              ExpenseUiHelpers.formatShortDate(_expense.expenseDate),
+              _expense.payerName,
+            ),
             style: const TextStyle(
               fontSize: 13,
-              color: ExpenseColors.textSecondary,
+              color: TravelColors.secondaryText,
             ),
           ),
           if (_expense.planEventTitle != null &&
@@ -301,18 +278,14 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
               child: Container(
                 padding:
                     const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                decoration: BoxDecoration(
-                  color: ExpenseColors.surface,
-                  borderRadius: BorderRadius.circular(10),
-                  border: Border.all(color: ExpenseColors.border),
-                ),
+                decoration: TravelDecorations.card(radius: TravelRadii.badge),
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
                     const Icon(
                       Icons.event_outlined,
                       size: 15,
-                      color: ExpenseColors.textSecondary,
+                      color: TravelColors.secondaryText,
                     ),
                     const SizedBox(width: 6),
                     Text(
@@ -320,7 +293,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,
-                        color: ExpenseColors.textPrimary,
+                        color: TravelColors.text,
                       ),
                     ),
                   ],
@@ -332,10 +305,10 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
             const SizedBox(height: 14),
             Container(
               padding: const EdgeInsets.all(14),
-              decoration: BoxDecoration(
-                color: ExpenseColors.disputeBg,
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: ExpenseColors.disputeBorder),
+              decoration: TravelDecorations.card(
+                color: TravelColors.warningBackground,
+                borderColor: TravelColors.warningBorder,
+                radius: TravelRadii.button,
               ),
               child: Row(
                 children: [
@@ -343,13 +316,11 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
                   const SizedBox(width: 10),
                   Expanded(
                     child: Text(
-                      openDisputesCount > 0
-                          ? 'Спорный расход • Открытых споров: $openDisputesCount'
-                          : 'Спорный расход',
+                      AppStrings.openDisputesBanner(openDisputesCount),
                       style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w700,
-                        color: ExpenseColors.disputeText,
+                        color: TravelColors.warning,
                       ),
                     ),
                   ),
@@ -362,20 +333,20 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
               decoration: BoxDecoration(
-                color: ExpenseColors.offlinePillBg,
-                borderRadius: BorderRadius.circular(14),
+                color: TravelColors.offlinePillBackground,
+                borderRadius: BorderRadius.circular(TravelRadii.field),
               ),
               child: const Row(
                 children: [
                   Icon(
                     Icons.cloud_upload_outlined,
                     size: 17,
-                    color: ExpenseColors.primaryYellow,
+                    color: TravelColors.yellow,
                   ),
                   SizedBox(width: 8),
                   Expanded(
                     child: Text(
-                      'Расход в оффлайн-очереди и будет отправлен при появлении сети',
+                      AppStrings.offlineExpenseNotice,
                       style: TextStyle(color: Colors.white, fontSize: 12),
                     ),
                   ),
@@ -404,26 +375,9 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: SizedBox(
-            height: 52,
-            child: OutlinedButton(
-              onPressed: _busy ? null : _openDisputeFlow,
-              style: OutlinedButton.styleFrom(
-                backgroundColor: ExpenseColors.surface,
-                foregroundColor: ExpenseColors.textPrimary,
-                side: const BorderSide(color: ExpenseColors.border),
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: const Text(
-                'Оспорить расход',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+          child: OutlinedButton(
+            onPressed: _busy ? null : _openDisputeFlow,
+            child: const Text(AppStrings.disputeExpenseAction),
           ),
         ),
       ),
@@ -444,20 +398,16 @@ class _ReceiptSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ExpenseColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ExpenseColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Чек',
+            AppStrings.receiptTitle,
             style: TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: ExpenseColors.textPrimary,
+              color: TravelColors.text,
             ),
           ),
           const SizedBox(height: 12),
@@ -466,22 +416,22 @@ class _ReceiptSection extends StatelessWidget {
               height: 92,
               width: double.infinity,
               decoration: BoxDecoration(
-                color: ExpenseColors.surfaceSecondary,
-                borderRadius: BorderRadius.circular(14),
+                color: TravelColors.secondarySurface,
+                borderRadius: BorderRadius.circular(TravelRadii.field),
               ),
               child: const Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   Icon(
                     Icons.receipt_long_outlined,
-                    color: ExpenseColors.textSecondary,
+                    color: TravelColors.secondaryText,
                   ),
                   SizedBox(height: 6),
                   Text(
-                    'Чек не прикреплён',
+                    AppStrings.noReceiptAttached,
                     style: TextStyle(
                       fontSize: 13,
-                      color: ExpenseColors.textSecondary,
+                      color: TravelColors.secondaryText,
                     ),
                   ),
                 ],
@@ -491,7 +441,7 @@ class _ReceiptSection extends StatelessWidget {
             GestureDetector(
               onTap: onPreviewTap,
               child: ClipRRect(
-                borderRadius: BorderRadius.circular(14),
+                borderRadius: BorderRadius.circular(TravelRadii.field),
                 child: SizedBox(
                   height: 160,
                   width: double.infinity,
@@ -540,11 +490,11 @@ class _ReceiptImage extends StatelessWidget {
 
   Widget _fallback() {
     return Container(
-      color: ExpenseColors.surfaceSecondary,
+      color: TravelColors.secondarySurface,
       child: const Center(
         child: Icon(
           Icons.image_not_supported_outlined,
-          color: ExpenseColors.textSecondary,
+          color: TravelColors.secondaryText,
           size: 32,
         ),
       ),
@@ -561,11 +511,7 @@ class _SharesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ExpenseColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ExpenseColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -573,11 +519,11 @@ class _SharesSection extends StatelessWidget {
             children: [
               const Expanded(
                 child: Text(
-                  'Доли участников',
+                  AppStrings.sharesTitle,
                   style: TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w700,
-                    color: ExpenseColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
               ),
@@ -586,7 +532,7 @@ class _SharesSection extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: ExpenseColors.textSecondary,
+                  color: TravelColors.secondaryText,
                 ),
               ),
             ],
@@ -597,7 +543,7 @@ class _SharesSection extends StatelessWidget {
               children: [
                 CircleAvatar(
                   radius: 16,
-                  backgroundColor: ExpenseColors.surfaceSecondary,
+                  backgroundColor: TravelColors.secondarySurface,
                   child: Text(
                     expense.shares[i].userName.isNotEmpty
                         ? expense.shares[i].userName[0].toUpperCase()
@@ -605,7 +551,7 @@ class _SharesSection extends StatelessWidget {
                     style: const TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w700,
-                      color: ExpenseColors.textPrimary,
+                      color: TravelColors.text,
                     ),
                   ),
                 ),
@@ -619,15 +565,15 @@ class _SharesSection extends StatelessWidget {
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
-                          color: ExpenseColors.textPrimary,
+                          color: TravelColors.text,
                         ),
                       ),
                       if (expense.shares[i].userId == expense.payerId)
                         const Text(
-                          'Плательщик',
+                          AppStrings.payerTag,
                           style: TextStyle(
                             fontSize: 12,
-                            color: ExpenseColors.successText,
+                            color: TravelColors.success,
                           ),
                         ),
                     ],
@@ -640,7 +586,7 @@ class _SharesSection extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: ExpenseColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
               ],
@@ -670,29 +616,25 @@ class _DisputesSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: ExpenseColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: ExpenseColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Text(
-            'Споры (${disputes.length})',
+            AppStrings.disputesCountTitle(disputes.length),
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: ExpenseColors.textPrimary,
+              color: TravelColors.text,
             ),
           ),
           const SizedBox(height: 12),
           if (disputes.isEmpty)
             const Text(
-              'По этому расходу споров нет.',
+              AppStrings.noDisputes,
               style: TextStyle(
                 fontSize: 13,
-                color: ExpenseColors.textSecondary,
+                color: TravelColors.secondaryText,
               ),
             )
           else
@@ -730,22 +672,21 @@ class _DisputeCard extends StatelessWidget {
     final Color statusFg;
     switch (dispute.status) {
       case DisputeStatus.open:
-        statusBg = ExpenseColors.disputeBg;
-        statusFg = ExpenseColors.disputeText;
+        statusBg = TravelColors.warningBackground;
+        statusFg = TravelColors.warning;
       case DisputeStatus.resolved:
-        statusBg = ExpenseColors.successBg;
-        statusFg = ExpenseColors.successText;
+        statusBg = TravelColors.successBackground;
+        statusFg = TravelColors.success;
       case DisputeStatus.cancelled:
-        statusBg = ExpenseColors.surfaceSecondary;
-        statusFg = ExpenseColors.textSecondary;
+        statusBg = TravelColors.secondarySurface;
+        statusFg = TravelColors.secondaryText;
     }
 
     return Container(
       padding: const EdgeInsets.all(12),
-      decoration: BoxDecoration(
-        color: ExpenseColors.background,
-        borderRadius: BorderRadius.circular(14),
-        border: Border.all(color: ExpenseColors.border),
+      decoration: TravelDecorations.card(
+        color: TravelColors.background,
+        radius: TravelRadii.field,
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -758,7 +699,7 @@ class _DisputeCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 14,
                     fontWeight: FontWeight.w700,
-                    color: ExpenseColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
               ),
@@ -784,7 +725,7 @@ class _DisputeCard extends StatelessWidget {
             ExpenseUiHelpers.formatDateTime(dispute.createdAt),
             style: const TextStyle(
               fontSize: 12,
-              color: ExpenseColors.textSecondary,
+              color: TravelColors.secondaryText,
             ),
           ),
           const SizedBox(height: 8),
@@ -792,27 +733,27 @@ class _DisputeCard extends StatelessWidget {
             dispute.reason,
             style: const TextStyle(
               fontSize: 14,
-              color: ExpenseColors.textPrimary,
+              color: TravelColors.text,
             ),
           ),
           if (dispute.resolutionComment != null &&
               dispute.resolutionComment!.isNotEmpty) ...[
             const SizedBox(height: 6),
             Text(
-              'Решение: ${dispute.resolutionComment}',
+              AppStrings.resolutionLine(dispute.resolutionComment!),
               style: const TextStyle(
                 fontSize: 13,
-                color: ExpenseColors.textSecondary,
+                color: TravelColors.secondaryText,
               ),
             ),
           ],
           if (!dispute.isSynced) ...[
             const SizedBox(height: 6),
             const Text(
-              'Ожидает отправки',
+              AppStrings.pendingSyncBadge,
               style: TextStyle(
                 fontSize: 11,
-                color: ExpenseColors.textSecondary,
+                color: TravelColors.secondaryText,
               ),
             ),
           ],
@@ -825,18 +766,18 @@ class _DisputeCard extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: busy ? null : onCancel,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: ExpenseColors.textPrimary,
+                      foregroundColor: TravelColors.text,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: const Size(0, 44),
-                      side: const BorderSide(color: ExpenseColors.border),
+                      side: const BorderSide(color: TravelColors.border),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(TravelRadii.chip),
                       ),
                     ),
                     child: const FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'Отменить',
+                        AppStrings.cancel,
                         maxLines: 1,
                         softWrap: false,
                       ),
@@ -849,19 +790,19 @@ class _DisputeCard extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: busy ? null : onResolve,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: ExpenseColors.primaryYellow,
-                      foregroundColor: ExpenseColors.textPrimary,
+                      backgroundColor: TravelColors.yellow,
+                      foregroundColor: TravelColors.text,
                       padding: const EdgeInsets.symmetric(horizontal: 10),
                       minimumSize: const Size(0, 44),
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(TravelRadii.chip),
                       ),
                     ),
                     child: const FittedBox(
                       fit: BoxFit.scaleDown,
                       child: Text(
-                        'Урегулировать',
+                        AppStrings.resolveAction,
                         maxLines: 1,
                         softWrap: false,
                         style: TextStyle(fontWeight: FontWeight.w700),

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../domain/models/dispute.dart';
 import '../../domain/models/expense.dart';
 import '../../domain/utils/split_calculator.dart';
 import '../../domain/utils/temp_id_generator.dart';
-import '../theme/expense_theme.dart';
 
 class CreateDisputeScreen extends StatefulWidget {
   const CreateDisputeScreen({
@@ -54,20 +55,9 @@ class _CreateDisputeScreenState extends State<CreateDisputeScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: ExpenseColors.background,
+      backgroundColor: TravelColors.background,
       appBar: AppBar(
-        backgroundColor: ExpenseColors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        foregroundColor: ExpenseColors.textPrimary,
-        title: const Text(
-          'Оспорить расход',
-          style: TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: ExpenseColors.textPrimary,
-          ),
-        ),
+        title: const Text(AppStrings.disputeExpenseAction),
       ),
       body: Form(
         key: _formKey,
@@ -76,19 +66,15 @@ class _CreateDisputeScreenState extends State<CreateDisputeScreen> {
           children: [
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: ExpenseColors.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: ExpenseColors.border),
-              ),
+              decoration: TravelDecorations.card(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Расход',
+                    AppStrings.expenseLabel,
                     style: TextStyle(
                       fontSize: 12,
-                      color: ExpenseColors.textSecondary,
+                      color: TravelColors.secondaryText,
                     ),
                   ),
                   const SizedBox(height: 4),
@@ -100,7 +86,7 @@ class _CreateDisputeScreenState extends State<CreateDisputeScreen> {
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
-                            color: ExpenseColors.textPrimary,
+                            color: TravelColors.text,
                           ),
                         ),
                       ),
@@ -112,7 +98,7 @@ class _CreateDisputeScreenState extends State<CreateDisputeScreen> {
                         style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.w700,
-                          color: ExpenseColors.textPrimary,
+                          color: TravelColors.text,
                         ),
                       ),
                     ],
@@ -123,20 +109,16 @@ class _CreateDisputeScreenState extends State<CreateDisputeScreen> {
             const SizedBox(height: 12),
             Container(
               padding: const EdgeInsets.all(16),
-              decoration: BoxDecoration(
-                color: ExpenseColors.surface,
-                borderRadius: BorderRadius.circular(18),
-                border: Border.all(color: ExpenseColors.border),
-              ),
+              decoration: TravelDecorations.card(),
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   const Text(
-                    'Причина спора',
+                    AppStrings.disputeReasonTitle,
                     style: TextStyle(
                       fontSize: 13,
                       fontWeight: FontWeight.w600,
-                      color: ExpenseColors.textPrimary,
+                      color: TravelColors.text,
                     ),
                   ),
                   const SizedBox(height: 8),
@@ -145,26 +127,19 @@ class _CreateDisputeScreenState extends State<CreateDisputeScreen> {
                     maxLines: 4,
                     minLines: 3,
                     textInputAction: TextInputAction.done,
-                    decoration: InputDecoration(
-                      hintText:
-                          'Например: сумма в чеке меньше или я не участвовал в этой трате',
-                      hintStyle: const TextStyle(
-                        color: ExpenseColors.textSecondary,
+                    decoration: const InputDecoration(
+                      hintText: AppStrings.disputeReasonHint,
+                      hintStyle: TextStyle(
+                        color: TravelColors.secondaryText,
                         fontSize: 14,
-                      ),
-                      filled: true,
-                      fillColor: ExpenseColors.surfaceSecondary,
-                      border: OutlineInputBorder(
-                        borderRadius: BorderRadius.circular(14),
-                        borderSide: BorderSide.none,
                       ),
                     ),
                     validator: (value) {
                       if (value == null || value.trim().isEmpty) {
-                        return 'Опишите причину спора';
+                        return AppStrings.disputeReasonEmpty;
                       }
                       if (value.trim().length < 3) {
-                        return 'Укажите более подробную причину';
+                        return AppStrings.disputeReasonTooShort;
                       }
                       return null;
                     },
@@ -178,26 +153,9 @@ class _CreateDisputeScreenState extends State<CreateDisputeScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              onPressed: _submitting ? null : _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ExpenseColors.primaryYellow,
-                foregroundColor: ExpenseColors.textPrimary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: const Text(
-                'Открыть спор',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.w700,
-                ),
-              ),
-            ),
+          child: FilledButton(
+            onPressed: _submitting ? null : _submit,
+            child: const Text(AppStrings.openDisputeAction),
           ),
         ),
       ),

@@ -1,10 +1,11 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../data/balances_repository.dart';
 import '../../domain/models/settlement_transfer.dart';
 import '../../domain/models/suggested_transfer.dart';
 import '../../domain/utils/balance_formatter.dart';
-import '../theme/balance_theme.dart';
 
 class TransferSimulationScreen extends StatefulWidget {
   const TransferSimulationScreen({
@@ -62,9 +63,9 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            widget.repository.errorMessage ?? 'Не удалось отметить перевод',
+            widget.repository.errorMessage ?? AppStrings.transferMarkError,
           ),
-          backgroundColor: BalanceColors.dangerText,
+          backgroundColor: TravelColors.danger,
         ),
       );
     }
@@ -73,18 +74,19 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: BalanceColors.background,
+      backgroundColor: TravelColors.background,
       appBar: AppBar(
-        backgroundColor: BalanceColors.surface,
+        backgroundColor: TravelColors.surface,
         elevation: 0,
+        scrolledUnderElevation: 0,
         title: const Text(
-          'Перевод участнику',
+          AppStrings.transferScreenTitle,
           style: TextStyle(
-            color: BalanceColors.textPrimary,
+            color: TravelColors.text,
             fontWeight: FontWeight.w700,
           ),
         ),
-        iconTheme: const IconThemeData(color: BalanceColors.textPrimary),
+        iconTheme: const IconThemeData(color: TravelColors.text),
       ),
       body: ListenableBuilder(
         listenable: widget.repository,
@@ -99,11 +101,11 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
                 _SummaryHeaderCard(suggestion: widget.suggestion),
                 const SizedBox(height: 16),
                 const Text(
-                  'Банк для перевода',
+                  AppStrings.bankForTransfer,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: BalanceColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -128,11 +130,11 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Стикер к переводу',
+                  AppStrings.stickerForTransfer,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: BalanceColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
                 const SizedBox(height: 10),
@@ -146,12 +148,12 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
                         style: const TextStyle(fontSize: 20),
                       ),
                       selected: selected,
-                      selectedColor: BalanceColors.primaryYellow,
-                      backgroundColor: BalanceColors.surface,
+                      selectedColor: TravelColors.yellow,
+                      backgroundColor: TravelColors.surface,
                       side: BorderSide(
                         color: selected
-                            ? BalanceColors.textPrimary
-                            : BalanceColors.border,
+                            ? TravelColors.text
+                            : TravelColors.border,
                       ),
                       onSelected: isSubmitting
                           ? null
@@ -161,11 +163,11 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
                 ),
                 const SizedBox(height: 16),
                 const Text(
-                  'Комментарий',
+                  AppStrings.commentLabel,
                   style: TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w700,
-                    color: BalanceColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
                 const SizedBox(height: 8),
@@ -174,16 +176,16 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
                   enabled: !isSubmitting,
                   maxLines: 3,
                   decoration: InputDecoration(
-                    hintText: 'Например: за жильё и билеты',
+                    hintText: AppStrings.transferCommentHint,
                     filled: true,
-                    fillColor: BalanceColors.surface,
+                    fillColor: TravelColors.surface,
                     border: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: BalanceColors.border),
+                      borderRadius: BorderRadius.circular(TravelRadii.field),
+                      borderSide: const BorderSide(color: TravelColors.border),
                     ),
                     enabledBorder: OutlineInputBorder(
-                      borderRadius: BorderRadius.circular(14),
-                      borderSide: const BorderSide(color: BalanceColors.border),
+                      borderRadius: BorderRadius.circular(TravelRadii.field),
+                      borderSide: const BorderSide(color: TravelColors.border),
                     ),
                   ),
                 ),
@@ -191,12 +193,12 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
                 ElevatedButton(
                   onPressed: isSubmitting ? null : _submit,
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: BalanceColors.primaryYellow,
-                    foregroundColor: BalanceColors.textPrimary,
-                    disabledBackgroundColor: BalanceColors.surfaceSecondary,
+                    backgroundColor: TravelColors.yellow,
+                    foregroundColor: TravelColors.text,
+                    disabledBackgroundColor: TravelColors.secondarySurface,
                     padding: const EdgeInsets.symmetric(vertical: 16),
                     shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(16),
+                      borderRadius: BorderRadius.circular(TravelRadii.button),
                     ),
                     elevation: 0,
                   ),
@@ -206,11 +208,11 @@ class _TransferSimulationScreenState extends State<TransferSimulationScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            color: BalanceColors.textPrimary,
+                            color: TravelColors.text,
                           ),
                         )
                       : Text(
-                          'Отметить как переведено $_selectedSticker',
+                          AppStrings.markAsTransferred(_selectedSticker),
                           style: const TextStyle(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
@@ -235,19 +237,15 @@ class _SummaryHeaderCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: BalanceColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: BalanceColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           const Text(
-            'Получатель',
+            AppStrings.transferRecipient,
             style: TextStyle(
               fontSize: 13,
-              color: BalanceColors.textSecondary,
+              color: TravelColors.secondaryText,
             ),
           ),
           const SizedBox(height: 4),
@@ -256,15 +254,15 @@ class _SummaryHeaderCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 18,
               fontWeight: FontWeight.w700,
-              color: BalanceColors.textPrimary,
+              color: TravelColors.text,
             ),
           ),
           const SizedBox(height: 12),
           const Text(
-            'Сумма перевода',
+            AppStrings.transferAmount,
             style: TextStyle(
               fontSize: 13,
-              color: BalanceColors.textSecondary,
+              color: TravelColors.secondaryText,
             ),
           ),
           const SizedBox(height: 4),
@@ -273,7 +271,7 @@ class _SummaryHeaderCard extends StatelessWidget {
             style: const TextStyle(
               fontSize: 28,
               fontWeight: FontWeight.w800,
-              color: BalanceColors.textPrimary,
+              color: TravelColors.text,
             ),
           ),
         ],
@@ -296,28 +294,28 @@ class _BankOptionCard extends StatelessWidget {
   Color get _accentColor {
     switch (bank) {
       case TransferBank.tbank:
-        return BalanceColors.tbankAccent;
+        return TravelColors.yellow;
       case TransferBank.sber:
-        return BalanceColors.sberAccent;
+        return TravelColors.sberAccent;
       case TransferBank.gpb:
-        return BalanceColors.gpbAccent;
+        return TravelColors.gpbAccent;
     }
   }
 
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: selected ? BalanceColors.surface : BalanceColors.surfaceSecondary,
-      borderRadius: BorderRadius.circular(14),
+      color: selected ? TravelColors.surface : TravelColors.secondarySurface,
+      borderRadius: BorderRadius.circular(TravelRadii.field),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(14),
+        borderRadius: BorderRadius.circular(TravelRadii.field),
         child: Container(
           padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(14),
+            borderRadius: BorderRadius.circular(TravelRadii.field),
             border: Border.all(
-              color: selected ? BalanceColors.textPrimary : BalanceColors.border,
+              color: selected ? TravelColors.text : TravelColors.border,
               width: selected ? 2 : 1,
             ),
           ),
@@ -336,7 +334,7 @@ class _BankOptionCard extends StatelessWidget {
                   style: TextStyle(
                     fontWeight: FontWeight.w800,
                     color: bank == TransferBank.tbank
-                        ? BalanceColors.textPrimary
+                        ? TravelColors.text
                         : Colors.white,
                   ),
                 ),
@@ -350,7 +348,7 @@ class _BankOptionCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: BalanceColors.textPrimary,
+                  color: TravelColors.text,
                 ),
               ),
             ],

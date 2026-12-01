@@ -1,6 +1,6 @@
+import '../../../../l10n/app_strings.dart';
 import '../utils/balance_formatter.dart';
 
-/// Aggregated balance summary for a single trip participant.
 class MemberBalance {
   const MemberBalance({
     required this.userId,
@@ -14,14 +14,8 @@ class MemberBalance {
   final String userId;
   final String name;
   final String? avatarUrl;
-
-  /// Total amount paid by this member in integer kopecks.
   final int paidKopecks;
-
-  /// Total share owed by this member in integer kopecks.
   final int owedKopecks;
-
-  /// Net balance (`paid - owed`): positive means others owe this member.
   final int netBalanceKopecks;
 
   bool get isCreditor => netBalanceKopecks > 0;
@@ -40,7 +34,8 @@ class MemberBalance {
 
     return MemberBalance(
       userId: (json['user_id'] ?? json['id'] ?? '').toString(),
-      name: (json['name'] ?? json['display_name'] ?? 'Участник').toString(),
+      name: (json['name'] ?? json['display_name'] ?? AppStrings.memberFallback)
+          .toString(),
       avatarUrl: json['avatar_url'] as String?,
       paidKopecks: paid,
       owedKopecks: owed,

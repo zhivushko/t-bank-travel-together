@@ -12,7 +12,6 @@ export 'domain/utils/temp_id_generator.dart';
 export 'presentation/screens/create_dispute_screen.dart';
 export 'presentation/screens/expense_detail_screen.dart';
 export 'presentation/screens/expense_form_screen.dart';
-export 'presentation/theme/expense_theme.dart';
 export 'presentation/widgets/expense_card.dart';
 export 'presentation/widgets/expense_ui_helpers.dart';
 export 'presentation/widgets/expenses_tab.dart';

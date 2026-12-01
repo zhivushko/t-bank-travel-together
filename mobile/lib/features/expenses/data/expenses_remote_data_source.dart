@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../l10n/app_strings.dart';
 import '../domain/models/dispute.dart';
 import '../domain/models/expense.dart';
 import '../domain/models/expense_member.dart';
@@ -203,7 +204,7 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
       final result = UploadedReceiptResult.fromJson(map);
       if (result.url.isEmpty) {
         throw const ExpensesApiException(
-          message: 'Сервер не вернул URL загруженного чека',
+          message: AppStrings.uploadEmptyUrlError,
         );
       }
       return result;
@@ -211,17 +212,17 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
       rethrow;
     } on SocketException catch (e) {
       throw ExpensesApiException(
-        message: 'Нет подключения к сети: ${e.message}',
+        message: AppStrings.networkUnavailable(e.message),
         isNetworkError: true,
       );
     } on TimeoutException {
       throw const ExpensesApiException(
-        message: 'Превышено время ожидания загрузки чека',
+        message: AppStrings.networkTimeoutError,
         isNetworkError: true,
       );
     } on http.ClientException catch (e) {
       throw ExpensesApiException(
-        message: 'Ошибка сети: ${e.message}',
+        message: AppStrings.networkError(e.message),
         isNetworkError: true,
       );
     }
@@ -306,17 +307,17 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
       rethrow;
     } on SocketException catch (e) {
       throw ExpensesApiException(
-        message: 'Нет подключения к сети: ${e.message}',
+        message: AppStrings.networkUnavailable(e.message),
         isNetworkError: true,
       );
     } on TimeoutException {
       throw const ExpensesApiException(
-        message: 'Превышено время ожидания ответа сервера',
+        message: AppStrings.networkTimeoutError,
         isNetworkError: true,
       );
     } on http.ClientException catch (e) {
       throw ExpensesApiException(
-        message: 'Ошибка сети: ${e.message}',
+        message: AppStrings.networkError(e.message),
         isNetworkError: true,
       );
     }
@@ -326,7 +327,7 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return;
     }
-    var detail = 'Ошибка сервера (${response.statusCode})';
+    var detail = AppStrings.serverError(response.statusCode);
     if (response.bodyBytes.isNotEmpty) {
       try {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -337,7 +338,7 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
           }
         }
       } catch (_) {
-        // Keep default status message when body is non-JSON.
+        detail = AppStrings.serverError(response.statusCode);
       }
     }
     throw ExpensesApiException(
@@ -357,7 +358,7 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
       return decoded;
     }
     throw const ExpensesApiException(
-      message: 'Некорректный формат ответа сервера',
+      message: AppStrings.invalidServerFormat,
     );
   }
 }

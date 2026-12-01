@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:connectivity_plus/connectivity_plus.dart';
 import 'package:flutter/foundation.dart';
 
+import '../../../l10n/app_strings.dart';
 import '../domain/models/dispute.dart';
 import '../domain/models/expense.dart';
 import '../domain/models/expense_member.dart';
@@ -445,7 +446,7 @@ class ExpensesRepository extends ChangeNotifier {
         final resolvedId = expense.id ?? idMap[expense.clientTempId];
         if (resolvedId == null) {
           throw const ExpensesApiException(
-            message: 'Не найден серверный ID расхода для обновления',
+            message: AppStrings.missingServerExpenseIdError,
             statusCode: 400,
           );
         }
@@ -461,7 +462,7 @@ class ExpensesRepository extends ChangeNotifier {
                 : null);
         if (resolvedExpenseId == null) {
           throw const ExpensesApiException(
-            message: 'Ожидается синхронизация родительского расхода',
+            message: AppStrings.waitingParentExpenseSync,
             isNetworkError: true,
           );
         }
@@ -482,7 +483,7 @@ class ExpensesRepository extends ChangeNotifier {
         final resolvedDisputeId = dispute.id ?? idMap[dispute.clientTempId];
         if (resolvedDisputeId == null) {
           throw const ExpensesApiException(
-            message: 'Ожидается синхронизация спора перед закрытием',
+            message: AppStrings.waitingDisputeSync,
             isNetworkError: true,
           );
         }
