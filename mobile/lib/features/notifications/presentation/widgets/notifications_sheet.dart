@@ -116,7 +116,7 @@ class NotificationsSheet extends StatelessWidget {
                             controller: scrollController,
                             padding: const EdgeInsets.all(16),
                             itemCount: items.length,
-                            separatorBuilder: (_, __) =>
+                            separatorBuilder: (_, _) =>
                                 const SizedBox(height: 10),
                             itemBuilder: (context, index) {
                               final item = items[index];

@@ -1,17 +1,24 @@
-# mobile
+# Путешествуем вместе
 
-A new Flutter project.
+Основная точка входа приложения запускает демо расходов на тестовой поездке.
+Запустите из каталога `mobile`:
 
-## Getting Started
+```sh
+flutter pub get
+flutter run
+```
 
-This project is a starting point for a Flutter application.
+## Авторизация и поездки
 
-A few resources to get you started if this is your first Flutter project:
+Экраны авторизации и поездок собраны в виджете `TravelApp`. Для подключения
+к API из ветки `origin/backend` укажите `API_BASE_URL` с префиксом
+`/api/v1`. Бэкенд запускается командой `docker compose up --build` в корне
+рабочей копии этой ветки.
 
-- [Learn Flutter](https://docs.flutter.dev/get-started/learn-flutter)
-- [Write your first Flutter app](https://docs.flutter.dev/get-started/codelab)
-- [Flutter learning resources](https://docs.flutter.dev/reference/learning-resources)
+План поездки показывает расходы по `plan_event_id` и позволяет привязать
+существующий расход. Создание расходов относится к отдельной фиче.
 
-For help getting started with Flutter development, view the
-[online documentation](https://docs.flutter.dev/), which offers tutorials,
-samples, guidance on mobile development, and a full API reference.
+Приглашение можно открыть в приложении или вставить ссылку либо код в форму
+«Вступить по коду». Для открытия HTTPS-ссылок из других приложений домен
+`t-travel.app` должен публиковать `.well-known/assetlinks.json` для подписи
+Android и `.well-known/apple-app-site-association` для команды и bundle ID iOS.
