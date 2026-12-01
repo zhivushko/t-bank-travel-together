@@ -26,6 +26,7 @@ from app.services.notifications import notify_trip_members
 from app.services.trip_access import load_trip_with_members, require_trip_member
 from domain.enums import (
     DisputeStatus,
+    MemberRole,
     NotificationTargetType,
     NotificationType,
 )
@@ -224,9 +225,14 @@ async def update_expense(
     db: AsyncSession = Depends(get_db),
 ):
     trip = await load_trip_with_members(db, trip_id)
-    require_trip_member(trip, current_user.id, require_active=True)
+    member = require_trip_member(trip, current_user.id, require_active=True)
 
     exp = await _load_expense(db, trip_id, expense_id)
+    if member.role != MemberRole.ORGANIZER and exp.paid_by_user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Редактировать расход может только его плательщик или организатор",
+        )
 
     new_amount = body.amount if body.amount is not None else exp.amount
     new_paid_by = body.paid_by_user_id if body.paid_by_user_id is not None else exp.paid_by_user_id
@@ -281,9 +287,14 @@ async def delete_expense(
     db: AsyncSession = Depends(get_db),
 ):
     trip = await load_trip_with_members(db, trip_id)
-    require_trip_member(trip, current_user.id, require_active=True)
+    member = require_trip_member(trip, current_user.id, require_active=True)
 
     exp = await _load_expense(db, trip_id, expense_id)
+    if member.role != MemberRole.ORGANIZER and exp.paid_by_user_id != current_user.id:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Редактировать расход может только его плательщик или организатор",
+        )
     await db.delete(exp)
     await db.commit()
     return Response(status_code=status.HTTP_204_NO_CONTENT)
@@ -355,7 +366,7 @@ async def update_dispute_status(
     db: AsyncSession = Depends(get_db),
 ):
     trip = await load_trip_with_members(db, trip_id)
-    require_trip_member(trip, current_user.id, require_active=True)
+    require_trip_member(trip, current_user.id, organizer_only=True, require_active=True)
 
     exp = await _load_expense(db, trip_id, expense_id)
     dispute = next((d for d in exp.disputes if d.id == dispute_id), None)

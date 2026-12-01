@@ -2,7 +2,9 @@ from datetime import date, datetime
 from typing import Literal
 from uuid import UUID
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, field_validator
+
+from app.utils.validators import normalize_phone, validate_name
 
 from domain.enums import (
     BankHint,
@@ -28,8 +30,18 @@ class OrmBaseModel(BaseModel):
 
 
 class LoginRequest(BaseModel):
-    phone: str = Field(..., min_length=5, max_length=20)
+    phone: str = Field(..., min_length=5, max_length=25)
     name: str | None = Field(default=None, min_length=1, max_length=100)
+
+    @field_validator("phone")
+    @classmethod
+    def _validate_phone(cls, value: str) -> str:
+        return normalize_phone(value)
+
+    @field_validator("name")
+    @classmethod
+    def _validate_name(cls, value: str | None) -> str | None:
+        return validate_name(value) if value is not None else None
 
 
 class UserDto(OrmBaseModel):
@@ -51,6 +63,11 @@ class UserUpdateRequest(BaseModel):
     name: str | None = Field(default=None, min_length=1, max_length=100)
     avatar_url: str | None = None
 
+    @field_validator("name")
+    @classmethod
+    def _validate_name(cls, value: str | None) -> str | None:
+        return validate_name(value) if value is not None else None
+
 
 # ==================== FILES ====================
 
@@ -63,11 +80,34 @@ class FileUploadResponse(BaseModel):
 # ==================== TRIPS & MEMBERS ====================
 
 
+def _parse_flexible_date(value):
+    if isinstance(value, datetime):
+        return value.date()
+    if isinstance(value, str):
+        cleaned = value.strip()
+        if "T" in cleaned:
+            cleaned = cleaned.split("T", 1)[0]
+        if "-" in cleaned:
+            parts = cleaned.split("-")
+            if len(parts) == 3 and all(p.isdigit() for p in parts):
+                return date(int(parts[0]), int(parts[1]), int(parts[2]))
+        if "." in cleaned:
+            parts = cleaned.split(".")
+            if len(parts) == 3 and all(p.isdigit() for p in parts):
+                return date(int(parts[2]), int(parts[1]), int(parts[0]))
+    return value
+
+
 class TripCreateRequest(BaseModel):
     title: str = Field(..., min_length=1, max_length=120)
     description: str | None = None
     start_date: date | None = None
     end_date: date | None = None
+
+    @field_validator("start_date", "end_date", mode="before")
+    @classmethod
+    def _validate_dates(cls, value):
+        return _parse_flexible_date(value)
 
 
 class TripUpdateRequest(BaseModel):
@@ -75,6 +115,11 @@ class TripUpdateRequest(BaseModel):
     description: str | None = None
     start_date: date | None = None
     end_date: date | None = None
+
+    @field_validator("start_date", "end_date", mode="before")
+    @classmethod
+    def _validate_dates(cls, value):
+        return _parse_flexible_date(value)
 
 
 class TripMemberDto(OrmBaseModel):

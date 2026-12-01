@@ -11,11 +11,27 @@ from app.dto import (
     PlanEventListResponse,
     PlanEventUpdateRequest,
 )
-from app.models import PlanEvent, User
+from app.models import PlanEvent, Trip, User
 from app.security import get_current_user
 from app.services.trip_access import load_trip_with_members, require_trip_member
 
 router = APIRouter(prefix="/trips/{trip_id}/plan-events", tags=["Plan Events"])
+
+
+def _validate_event_dates(trip: Trip, scheduled_at) -> None:
+    if scheduled_at is None:
+        return
+    event_date = scheduled_at.date()
+    if trip.start_date is not None and event_date < trip.start_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Дата события ({event_date}) не может быть раньше начала поездки ({trip.start_date})",
+        )
+    if trip.end_date is not None and event_date > trip.end_date:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Дата события ({event_date}) не может быть позже окончания поездки ({trip.end_date})",
+        )
 
 
 @router.get("/", response_model=PlanEventListResponse)
@@ -53,6 +69,8 @@ async def create_plan_event(
         if found:
             return found
 
+    _validate_event_dates(trip, body.scheduled_at)
+
     event = PlanEvent(
         trip_id=trip_id,
         title=body.title,
@@ -89,6 +107,7 @@ async def update_plan_event(
     if body.title is not None:
         event.title = body.title
     if body.scheduled_at is not None:
+        _validate_event_dates(trip, body.scheduled_at)
         event.scheduled_at = body.scheduled_at
     if body.status_note is not None:
         event.status_note = body.status_note

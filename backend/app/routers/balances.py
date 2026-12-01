@@ -101,6 +101,43 @@ async def create_transfer(
         if existing:
             return existing
 
+    balances = await calculate_trip_balances(db, trip)
+    suggested = next(
+        (
+            st
+            for st in balances.suggested_transfers
+            if st.from_user.id == current_user.id and st.to_user.id == body.to_user_id
+        ),
+        None,
+    )
+    if not suggested:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Между вами и получателем нет активной задолженности",
+        )
+    if body.amount > suggested.amount:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail=f"Сумма перевода ({body.amount}) превышает ваш долг этому получателю ({suggested.amount})",
+        )
+
+    normalized_comment = body.comment.strip() if body.comment else None
+    pending_res = await db.execute(
+        select(SettlementTransfer).where(
+            SettlementTransfer.trip_id == trip_id,
+            SettlementTransfer.from_user_id == current_user.id,
+            SettlementTransfer.to_user_id == body.to_user_id,
+            SettlementTransfer.status == TransferStatus.MARKED_PAID,
+        )
+    )
+    for pending in pending_res.scalars().all():
+        pending_comment = pending.comment.strip() if pending.comment else None
+        if pending_comment == normalized_comment:
+            raise HTTPException(
+                status_code=status.HTTP_409_CONFLICT,
+                detail="Перевод по этому основанию уже ожидает подтверждения получателем",
+            )
+
     transfer = SettlementTransfer(
         trip_id=trip_id,
         from_user_id=current_user.id,

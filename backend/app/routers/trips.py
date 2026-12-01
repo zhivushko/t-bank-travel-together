@@ -14,7 +14,7 @@ from app.dto import (
     TripSummaryDto,
     TripUpdateRequest,
 )
-from app.models import Trip, TripMember, User
+from app.models import Expense, ExpenseShare, SettlementTransfer, Trip, TripMember, User
 from app.security import get_current_user
 from app.services.balances import calculate_trip_balances
 from app.services.trip_access import load_trip_with_members, require_trip_member
@@ -237,6 +237,37 @@ async def remove_member(
     target = next((m for m in trip.members if m.user_id == user_id), None)
     if not target:
         raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Участник не найден")
+
+    has_expense = (
+        await db.execute(
+            select(Expense.id).where(
+                Expense.trip_id == trip_id,
+                (Expense.paid_by_user_id == user_id) | (Expense.created_by_user_id == user_id),
+            ).limit(1)
+        )
+    ).scalar_one_or_none()
+    has_share = (
+        await db.execute(
+            select(ExpenseShare.id)
+            .join(Expense, Expense.id == ExpenseShare.expense_id)
+            .where(Expense.trip_id == trip_id, ExpenseShare.user_id == user_id)
+            .limit(1)
+        )
+    ).scalar_one_or_none()
+    has_transfer = (
+        await db.execute(
+            select(SettlementTransfer.id).where(
+                SettlementTransfer.trip_id == trip_id,
+                (SettlementTransfer.from_user_id == user_id) | (SettlementTransfer.to_user_id == user_id),
+            ).limit(1)
+        )
+    ).scalar_one_or_none()
+
+    if has_expense or has_share or has_transfer:
+        raise HTTPException(
+            status_code=status.HTTP_409_CONFLICT,
+            detail="Нельзя удалить участника, у которого есть расходы, доли или переводы в поездке",
+        )
 
     await db.delete(target)
     await db.commit()
