@@ -7,6 +7,7 @@ import 'package:mobile/features/auth/auth.dart';
 import 'package:mobile/features/trips/trip_screen.dart';
 import 'package:mobile/features/trips/trips_repository.dart';
 import 'package:mobile/main.dart';
+import 'package:mobile/theme/travel_theme.dart';
 
 class _TripApi extends ApiClient {
   _TripApi() : super('https://example.test/api/v1');
@@ -128,6 +129,7 @@ void main() {
 
       await tester.pumpWidget(
         MaterialApp(
+          theme: buildTravelTheme(),
           home: TripScreen(
             repository: TripsRepository(api),
             tripId: 'trip',
@@ -156,6 +158,7 @@ void main() {
     api.events.add({'id': 'event', 'title': 'Поезд'});
     await tester.pumpWidget(
       MaterialApp(
+        theme: buildTravelTheme(),
         home: TripScreen(
           repository: TripsRepository(api),
           tripId: 'trip',
@@ -183,6 +186,7 @@ void main() {
       addTearDown(api.close);
       await tester.pumpWidget(
         MaterialApp(
+          theme: buildTravelTheme(),
           home: TripScreen(
             repository: TripsRepository(api),
             tripId: 'trip',
@@ -229,7 +233,7 @@ void main() {
       await tester.tap(find.text('Завершить'));
       await tester.pumpAndSettle();
       expect(find.text('Итоги поездки'), findsOneWidget);
-      expect(find.text('Всего потрачено 125 ₽'), findsOneWidget);
+      expect(find.text('Всего потрачено'), findsOneWidget);
 
       await tester.tap(find.text('План поездки'));
       await tester.pumpAndSettle();

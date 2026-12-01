@@ -136,22 +136,33 @@ class _TripsScreenState extends State<TripsScreen> {
                 Card(
                   child: ListTile(
                     onTap: () => _open(trip.id),
-                    title: Text(trip.title),
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 18,
+                      vertical: 10,
+                    ),
+                    title: Text(
+                      trip.title,
+                      style: Theme.of(context).textTheme.titleMedium,
+                    ),
                     trailing: const Icon(Icons.chevron_right),
-                    subtitle: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Участников ${trip.membersCount} · Траты ${money(trip.totalSpent)}',
-                        ),
-                        if (!trip.isActive)
+                    subtitle: Padding(
+                      padding: const EdgeInsets.only(top: 4),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
                           Text(
-                            trip.status == 'COMPLETED'
-                                ? 'Завершена'
-                                : 'В архиве',
+                            'Участников ${trip.membersCount} · Траты ${money(trip.totalSpent)}',
                           ),
-                        BalanceBadge(trip.myBalance),
-                      ],
+                          if (!trip.isActive)
+                            Text(
+                              trip.status == 'COMPLETED'
+                                  ? 'Завершена'
+                                  : 'В архиве',
+                            ),
+                          const SizedBox(height: 10),
+                          BalanceBadge(trip.myBalance),
+                        ],
+                      ),
                     ),
                   ),
                 ),
@@ -162,15 +173,16 @@ class _TripsScreenState extends State<TripsScreen> {
     ),
     bottomNavigationBar: SafeArea(
       minimum: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-      child: Wrap(
-        spacing: 8,
-        alignment: WrapAlignment.center,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           FilledButton.icon(
             onPressed: () => _form(join: false),
             icon: const Icon(Icons.add),
             label: const Text('Создать поездку'),
           ),
+          const SizedBox(height: 6),
           OutlinedButton.icon(
             onPressed: () => _form(join: true),
             icon: const Icon(Icons.link),

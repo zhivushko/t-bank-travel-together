@@ -119,27 +119,37 @@ class _LoginScreenState extends State<LoginScreen> {
               children: [
                 Text('Вход', style: Theme.of(context).textTheme.headlineMedium),
                 const SizedBox(height: 24),
-                TextFormField(
-                  controller: _phone,
-                  keyboardType: TextInputType.phone,
-                  autofillHints: const [AutofillHints.telephoneNumber],
-                  decoration: const InputDecoration(
-                    labelText: 'Номер телефона',
+                Card(
+                  child: Padding(
+                    padding: const EdgeInsets.all(18),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        TextFormField(
+                          controller: _phone,
+                          keyboardType: TextInputType.phone,
+                          autofillHints: const [AutofillHints.telephoneNumber],
+                          decoration: const InputDecoration(
+                            labelText: 'Номер телефона',
+                          ),
+                          validator: (_) =>
+                              RegExp(r'^\+7\d{10}$').hasMatch(_normalizedPhone)
+                              ? null
+                              : 'Введите номер в формате +7XXXXXXXXXX',
+                        ),
+                        const SizedBox(height: 12),
+                        TextFormField(
+                          controller: _name,
+                          textCapitalization: TextCapitalization.words,
+                          autofillHints: const [AutofillHints.name],
+                          maxLength: 100,
+                          decoration: const InputDecoration(labelText: 'Имя'),
+                          validator: _validateName,
+                          onFieldSubmitted: (_) => _submit(),
+                        ),
+                      ],
+                    ),
                   ),
-                  validator: (_) =>
-                      RegExp(r'^\+7\d{10}$').hasMatch(_normalizedPhone)
-                      ? null
-                      : 'Введите номер в формате +7XXXXXXXXXX',
-                ),
-                const SizedBox(height: 12),
-                TextFormField(
-                  controller: _name,
-                  textCapitalization: TextCapitalization.words,
-                  autofillHints: const [AutofillHints.name],
-                  maxLength: 100,
-                  decoration: const InputDecoration(labelText: 'Имя'),
-                  validator: _validateName,
-                  onFieldSubmitted: (_) => _submit(),
                 ),
                 if (_error != null) Text(_error!),
                 const SizedBox(height: 12),

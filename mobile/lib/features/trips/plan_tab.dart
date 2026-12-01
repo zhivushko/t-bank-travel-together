@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/travel_theme.dart';
 import '../auth/api_client.dart';
 import 'trip_widgets.dart';
 import 'trips_repository.dart';
@@ -139,6 +140,7 @@ class _PlanTabState extends State<PlanTab> {
                   label: const Text('Добавить событие'),
                 ),
               ),
+            if (!widget.readOnly) const SizedBox(height: 12),
             if (events.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
@@ -153,7 +155,15 @@ class _PlanTabState extends State<PlanTab> {
                     children: [
                       ListTile(
                         contentPadding: EdgeInsets.zero,
-                        title: Text(event.title),
+                        leading: const CircleAvatar(
+                          backgroundColor: TravelColors.secondarySurface,
+                          foregroundColor: TravelColors.text,
+                          child: Icon(Icons.event_outlined, size: 20),
+                        ),
+                        title: Text(
+                          event.title,
+                          style: Theme.of(context).textTheme.titleMedium,
+                        ),
                         subtitle: Text(
                           [
                             if (event.scheduledAt case final date?)
@@ -192,6 +202,14 @@ class _PlanTabState extends State<PlanTab> {
                       ))
                         ListTile(
                           dense: true,
+                          contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          tileColor: TravelColors.successBackground,
+                          iconColor: TravelColors.success,
                           leading: const Icon(Icons.receipt_long_outlined),
                           title: Text(expense.title),
                           trailing: Text(money(expense.amount)),

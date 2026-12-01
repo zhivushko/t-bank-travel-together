@@ -11,6 +11,7 @@ import 'features/auth/auth.dart';
 import 'features/trips/trip_widgets.dart';
 import 'features/trips/trips_repository.dart';
 import 'features/trips/trips_screen.dart';
+import 'theme/travel_theme.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
@@ -143,12 +144,8 @@ class _TravelAppState extends State<TravelApp> {
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFFFFDD2D)),
-        inputDecorationTheme: const InputDecorationTheme(
-          border: OutlineInputBorder(),
-        ),
-      ),
+      debugShowCheckedModeBanner: false,
+      theme: buildTravelTheme(),
       home: _restoring
           ? const Scaffold(body: Center(child: CircularProgressIndicator()))
           : _restoreError != null

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:share_plus/share_plus.dart';
 
+import '../../theme/travel_theme.dart';
 import '../auth/auth.dart';
 import 'plan_tab.dart';
 import 'trip_widgets.dart';
@@ -120,54 +121,99 @@ class _TripScreenState extends State<TripScreen> {
               ListView(
                 padding: const EdgeInsets.all(16),
                 children: [
-                  Text(
-                    summary.title,
-                    style: Theme.of(context).textTheme.headlineSmall,
-                  ),
-                  if (summary.description case final description?
-                      when description.isNotEmpty)
-                    Text(description),
-                  if (!summary.isActive)
-                    Text(
-                      summary.status == 'COMPLETED'
-                          ? 'Поездка завершена'
-                          : 'Поездка в архиве',
+                  Card(
+                    child: Padding(
+                      padding: const EdgeInsets.all(18),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          if (!summary.isActive)
+                            Text(
+                              summary.title,
+                              style: Theme.of(context).textTheme.titleLarge,
+                            ),
+                          if (summary.description case final description?
+                              when description.isNotEmpty)
+                            Padding(
+                              padding: const EdgeInsets.only(bottom: 12),
+                              child: Text(description),
+                            ),
+                          Text(
+                            'Всего потрачено',
+                            style: Theme.of(context).textTheme.bodyMedium
+                                ?.copyWith(color: TravelColors.secondaryText),
+                          ),
+                          const SizedBox(height: 4),
+                          Text(
+                            money(summary.totalSpent),
+                            style: Theme.of(context).textTheme.headlineLarge,
+                          ),
+                          const SizedBox(height: 10),
+                          BalanceBadge(summary.myBalance),
+                          if (!summary.isActive)
+                            Padding(
+                              padding: const EdgeInsets.only(top: 12),
+                              child: Text(
+                                summary.status == 'COMPLETED'
+                                    ? 'Поездка завершена'
+                                    : 'Поездка в архиве',
+                              ),
+                            ),
+                        ],
+                      ),
                     ),
-                  const SizedBox(height: 12),
-                  Text('Всего потрачено ${money(summary.totalSpent)}'),
-                  Align(
-                    alignment: Alignment.centerLeft,
-                    child: BalanceBadge(summary.myBalance),
                   ),
                   if (summary.isActive)
-                    Builder(
-                      builder: (anchor) => OutlinedButton.icon(
-                        onPressed: _completing
-                            ? null
-                            : () => _share(anchor, trip),
-                        icon: const Icon(Icons.ios_share),
-                        label: Text(
-                          'Поделиться приглашением · ${trip.inviteCode}',
+                    Padding(
+                      padding: const EdgeInsets.only(bottom: 16),
+                      child: Builder(
+                        builder: (anchor) => OutlinedButton.icon(
+                          onPressed: _completing
+                              ? null
+                              : () => _share(anchor, trip),
+                          icon: const Icon(Icons.ios_share),
+                          label: Text(
+                            'Поделиться приглашением · ${trip.inviteCode}',
+                          ),
                         ),
                       ),
                     ),
-                  const SizedBox(height: 16),
-                  Text(
-                    'Участники',
-                    style: Theme.of(context).textTheme.titleLarge,
-                  ),
-                  for (final member in trip.members)
-                    ListTile(
-                      leading: Icon(
-                        member.isOrganizer
-                            ? Icons.star_outline
-                            : Icons.person_outline,
-                      ),
-                      title: Text(member.name),
-                      subtitle: Text(
-                        member.role == 'ORGANIZER' ? 'Организатор' : 'Участник',
-                      ),
+                  Card(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Padding(
+                          padding: const EdgeInsets.fromLTRB(18, 16, 18, 6),
+                          child: Text(
+                            'Участники',
+                            style: Theme.of(context).textTheme.titleLarge,
+                          ),
+                        ),
+                        for (final (index, member) in trip.members.indexed) ...[
+                          if (index > 0)
+                            const Divider(height: 1, indent: 18, endIndent: 18),
+                          ListTile(
+                            leading: CircleAvatar(
+                              backgroundColor: TravelColors.secondarySurface,
+                              foregroundColor: TravelColors.text,
+                              child: Icon(
+                                member.isOrganizer
+                                    ? Icons.star_outline
+                                    : Icons.person_outline,
+                                size: 20,
+                              ),
+                            ),
+                            title: Text(member.name),
+                            subtitle: Text(
+                              member.role == 'ORGANIZER'
+                                  ? 'Организатор'
+                                  : 'Участник',
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
+                  ),
                   if (summary.isActive && organizer) ...[
                     const SizedBox(height: 12),
                     FilledButton(

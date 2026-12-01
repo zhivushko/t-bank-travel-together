@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../theme/travel_theme.dart';
 import 'trips_repository.dart';
 
 class BalanceBadge extends StatelessWidget {
@@ -9,20 +10,28 @@ class BalanceBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = Theme.of(context).colorScheme;
     final label = switch (balance) {
       > 0 => 'Вам должны ${money(balance)}',
       < 0 => 'Вы должны ${money(balance.abs())}',
       _ => 'Баланс 0 ₽',
     };
-    return Chip(
-      label: Text(label),
-      side: BorderSide.none,
-      backgroundColor: switch (balance) {
-        > 0 => colors.primaryContainer,
-        < 0 => colors.errorContainer,
-        _ => colors.surfaceContainerHigh,
-      },
+    final (background, foreground) = switch (balance) {
+      > 0 => (TravelColors.successBackground, TravelColors.success),
+      < 0 => (TravelColors.warningBackground, TravelColors.warning),
+      _ => (TravelColors.secondarySurface, TravelColors.secondaryText),
+    };
+    return DecoratedBox(
+      decoration: BoxDecoration(
+        color: background,
+        borderRadius: BorderRadius.circular(10),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+        child: Text(
+          label,
+          style: TextStyle(color: foreground, fontWeight: FontWeight.w700),
+        ),
+      ),
     );
   }
 }
