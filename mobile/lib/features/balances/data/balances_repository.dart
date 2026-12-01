@@ -114,6 +114,9 @@ class BalancesRepository extends ChangeNotifier {
       _summary = _summary.copyWith(
         transfers: [created, ..._summary.transfers],
       );
+      try {
+        _summary = await remote.fetchBalances(tripId);
+      } catch (_) {}
       return created;
     } on BalancesApiException catch (e) {
       _errorMessage = e.message;
@@ -127,13 +130,14 @@ class BalancesRepository extends ChangeNotifier {
     }
   }
 
-  Future<bool> confirmTransfer(String transferId) =>
-      _updateStatus(transferId, TransferStatus.confirmed);
+  Future<bool> confirmTransfer(String tripId, String transferId) =>
+      _updateStatus(tripId, transferId, TransferStatus.confirmed);
 
-  Future<bool> rejectTransfer(String transferId) =>
-      _updateStatus(transferId, TransferStatus.rejected);
+  Future<bool> rejectTransfer(String tripId, String transferId) =>
+      _updateStatus(tripId, transferId, TransferStatus.rejected);
 
   Future<bool> _updateStatus(
+    String tripId,
     String transferId,
     TransferStatus status,
   ) async {
@@ -145,6 +149,7 @@ class BalancesRepository extends ChangeNotifier {
 
     try {
       final updated = await remote.updateTransferStatus(
+        tripId: tripId,
         transferId: transferId,
         status: status,
       );
@@ -152,6 +157,9 @@ class BalancesRepository extends ChangeNotifier {
           .map((t) => t.id == transferId ? updated : t)
           .toList();
       _summary = _summary.copyWith(transfers: nextTransfers);
+      try {
+        _summary = await remote.fetchBalances(tripId);
+      } catch (_) {}
       return true;
     } on BalancesApiException catch (e) {
       _errorMessage = e.message;

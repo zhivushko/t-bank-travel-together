@@ -6,6 +6,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/api_config.dart';
 import 'features/auth/api_client.dart';
 import 'features/auth/auth.dart';
 import 'features/balances/data/balances_remote_data_source.dart';
@@ -25,6 +26,7 @@ class TravelApp extends StatefulWidget {
     super.key,
     this.links,
     this.prefs,
+    this.apiConfig,
     this.apiClient,
     this.expensesRemote,
     this.balancesRemote,
@@ -33,10 +35,13 @@ class TravelApp extends StatefulWidget {
     this.networkStatus,
     this.onToggleOffline,
     this.enableDemoQuickLogin = false,
+    this.serverUrl,
+    this.onConfigureServerUrl,
   });
 
   final Stream<Uri>? links;
   final SharedPreferences? prefs;
+  final ApiConfig? apiConfig;
   final ApiClient? apiClient;
   final ExpensesRemoteDataSource? expensesRemote;
   final BalancesRemoteDataSource? balancesRemote;
@@ -45,21 +50,27 @@ class TravelApp extends StatefulWidget {
   final NetworkStatusProvider? networkStatus;
   final VoidCallback? onToggleOffline;
   final bool enableDemoQuickLogin;
+  final String? serverUrl;
+  final Future<void> Function(String? url)? onConfigureServerUrl;
 
   @override
   State<TravelApp> createState() => _TravelAppState();
 }
 
 class _TravelAppState extends State<TravelApp> {
-  static const _configuredUrl = String.fromEnvironment('API_BASE_URL');
   final _navigator = GlobalKey<NavigatorState>();
   final _invites = ValueNotifier<String?>(null);
 
-  late final String _baseUrl = _configuredUrl.isNotEmpty
-      ? _configuredUrl
-      : kDebugMode
-      ? 'http://${Platform.isAndroid ? '10.0.2.2' : 'localhost'}:8000/api/v1'
-      : 'https://t-travel.app/api/v1';
+  late final ApiConfig _resolvedConfig =
+      widget.apiConfig ??
+      ApiConfig.fromRawUrl(
+        ApiConfig.compileTimeRawUrl ??
+            (kDebugMode
+                ? 'http://${Platform.isAndroid ? '10.0.2.2' : 'localhost'}:8000/api/v1'
+                : 'https://t-travel.app/api/v1'),
+      );
+
+  late final String _baseUrl = _resolvedConfig.apiBaseUrl;
 
   late final ApiClient _api = widget.apiClient ?? ApiClient(_baseUrl);
   late final _auth = AuthRepository(_api);
@@ -100,6 +111,7 @@ class _TravelAppState extends State<TravelApp> {
             HttpExpensesRemoteDataSource(
               baseUrl: _baseUrl,
               authTokenProvider: () async => _api.token,
+              urlResolver: _resolvedConfig.resolveFileUrl,
             ),
         localStore: ExpensesLocalStore(prefs),
         networkStatus: widget.networkStatus,
@@ -119,9 +131,6 @@ class _TravelAppState extends State<TravelApp> {
     }
 
     if (widget.notificationsRemote != null || prefs != null) {
-      final wsBase = _baseUrl
-          .replaceFirst(RegExp(r'^https://'), 'wss://')
-          .replaceFirst(RegExp(r'^http://'), 'ws://');
       _notifications = NotificationsRepository(
         remote:
             widget.notificationsRemote ??
@@ -132,7 +141,7 @@ class _TravelAppState extends State<TravelApp> {
         socketClient:
             widget.notificationsSocket ??
             WebSocketNotificationsClient(
-              wsUrl: '$wsBase/ws/notifications',
+              wsUrl: _resolvedConfig.wsNotificationsUrl,
               authTokenProvider: () async => _api.token,
             ),
       );
@@ -194,6 +203,7 @@ class _TravelAppState extends State<TravelApp> {
 
   Future<void> _endSession() async {
     try {
+      await _notifications?.stop();
       await _auth.logout();
       if (mounted) _showLogin();
     } finally {
@@ -240,6 +250,8 @@ class _TravelAppState extends State<TravelApp> {
               onDemoLogin: widget.enableDemoQuickLogin
                   ? _demoQuickLogin
                   : null,
+              serverUrl: widget.serverUrl,
+              onConfigureServerUrl: widget.onConfigureServerUrl,
             )
           : TripsScreen(
               repository: _trips,

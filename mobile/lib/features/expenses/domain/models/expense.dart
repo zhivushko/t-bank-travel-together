@@ -68,6 +68,9 @@ class Expense {
         .map(Dispute.fromJson)
         .toList();
     final serverDisputed = json['is_disputed'] as bool? ?? false;
+    final paidBy = json['paid_by'] is Map<String, dynamic>
+        ? json['paid_by'] as Map<String, dynamic>
+        : null;
 
     return Expense(
       id: id,
@@ -76,8 +79,10 @@ class Expense {
       title: (json['title'] ?? '').toString(),
       amountKopecks: _parseKopecks(json['amount_kopecks'] ?? json['amount']),
       category: ExpenseCategory.fromApi(json['category'] as String?),
-      payerId: (json['payer_id'] ?? '').toString(),
-      payerName: (json['payer_name'] ?? AppStrings.memberFallback).toString(),
+      payerId: (paidBy?['id'] ?? json['payer_id'] ?? '').toString(),
+      payerName:
+          (paidBy?['name'] ?? json['payer_name'] ?? AppStrings.memberFallback)
+              .toString(),
       planEventId: json['plan_event_id']?.toString(),
       planEventClientTempId: json['plan_event_client_temp_id']?.toString(),
       planEventTitle: json['plan_event_title'] as String?,
@@ -92,10 +97,12 @@ class Expense {
           serverDisputed || disputes.any((dispute) => dispute.status.isOpen),
       disputes: disputes,
       expenseDate: json['expense_date'] != null
-          ? DateTime.tryParse(json['expense_date'].toString()) ?? DateTime.now()
+          ? DateTime.tryParse(json['expense_date'].toString())?.toLocal() ??
+                DateTime.now()
           : DateTime.now(),
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          ? DateTime.tryParse(json['created_at'].toString())?.toLocal() ??
+                DateTime.now()
           : DateTime.now(),
       isSynced: json['is_synced'] as bool? ?? id != null,
     );
@@ -129,46 +136,50 @@ class Expense {
 
   Map<String, dynamic> toCreatePayload() {
     return {
-      'client_temp_id': clientTempId,
+      if (_isUuid(clientTempId)) 'client_temp_id': clientTempId,
       'title': title,
-      'amount_kopecks': amountKopecks,
-      'category': category.apiValue,
-      'payer_id': payerId,
+      'amount': amountKopecks,
+      'category': category.serverApiValue,
+      'paid_by_user_id': payerId,
       if (planEventId != null) 'plan_event_id': planEventId,
       'split_type': splitType.apiValue,
       'shares': shares
           .map(
             (share) => {
               'user_id': share.userId,
-              'amount_kopecks': share.amountKopecks,
+              'amount': share.amountKopecks,
             },
           )
           .toList(),
       if (receiptUrl != null) 'receipt_url': receiptUrl,
-      'expense_date': expenseDate.toIso8601String(),
+      'expense_date': expenseDate.toUtc().toIso8601String(),
     };
   }
 
   Map<String, dynamic> toUpdatePayload() {
     return {
       'title': title,
-      'amount_kopecks': amountKopecks,
-      'category': category.apiValue,
-      'payer_id': payerId,
-      'plan_event_id': planEventId,
+      'amount': amountKopecks,
+      'category': category.serverApiValue,
+      'paid_by_user_id': payerId,
+      if (planEventId != null) 'plan_event_id': planEventId,
       'split_type': splitType.apiValue,
       'shares': shares
           .map(
             (share) => {
               'user_id': share.userId,
-              'amount_kopecks': share.amountKopecks,
+              'amount': share.amountKopecks,
             },
           )
           .toList(),
-      'receipt_url': receiptUrl,
-      'expense_date': expenseDate.toIso8601String(),
+      if (receiptUrl != null) 'receipt_url': receiptUrl,
+      'expense_date': expenseDate.toUtc().toIso8601String(),
     };
   }
+
+  static bool _isUuid(String value) => RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+  ).hasMatch(value);
 
   Expense copyWith({
     String? id,

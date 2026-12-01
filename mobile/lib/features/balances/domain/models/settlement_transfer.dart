@@ -78,30 +78,45 @@ class SettlementTransfer {
   final DateTime? updatedAt;
 
   factory SettlementTransfer.fromJson(Map<String, dynamic> json) {
+    final fromUser = json['from_user'] is Map<String, dynamic>
+        ? json['from_user'] as Map<String, dynamic>
+        : null;
+    final toUser = json['to_user'] is Map<String, dynamic>
+        ? json['to_user'] as Map<String, dynamic>
+        : null;
+    final updatedRaw = json['confirmed_at'] ?? json['updated_at'];
     return SettlementTransfer(
       id: (json['id'] ?? '').toString(),
       tripId: (json['trip_id'] ?? '').toString(),
-      fromUserId: (json['from_user_id'] ?? '').toString(),
+      fromUserId: (fromUser?['id'] ?? json['from_user_id'] ?? '').toString(),
       fromUserName:
-          (json['from_user_name'] ?? json['from_name'] ?? 'Участник')
+          (fromUser?['name'] ??
+                  json['from_user_name'] ??
+                  json['from_name'] ??
+                  AppStrings.memberFallback)
               .toString(),
-      toUserId: (json['to_user_id'] ?? '').toString(),
+      toUserId: (toUser?['id'] ?? json['to_user_id'] ?? '').toString(),
       toUserName:
-          (json['to_user_name'] ?? json['to_name'] ?? 'Участник').toString(),
+          (toUser?['name'] ??
+                  json['to_user_name'] ??
+                  json['to_name'] ??
+                  AppStrings.memberFallback)
+              .toString(),
       amountKopecks: parseMoneyKopecks(
         json['amount_kopecks'] ?? json['amount'],
       ),
-      bank: TransferBank.fromApi(json['bank'] as String?),
+      bank: TransferBank.fromApi((json['bank_hint'] ?? json['bank']) as String?),
       comment: json['comment'] as String?,
       sticker: (json['sticker'] as String?)?.isNotEmpty == true
           ? json['sticker'] as String
           : '✈️',
       status: TransferStatus.fromApi(json['status'] as String?),
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          ? DateTime.tryParse(json['created_at'].toString())?.toLocal() ??
+                DateTime.now()
           : DateTime.now(),
-      updatedAt: json['updated_at'] != null
-          ? DateTime.tryParse(json['updated_at'].toString())
+      updatedAt: updatedRaw != null
+          ? DateTime.tryParse(updatedRaw.toString())?.toLocal()
           : null,
     );
   }

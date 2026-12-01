@@ -50,11 +50,17 @@ class ExpensesApiException implements Exception {
 abstract class ExpensesRemoteDataSource {
   Future<List<Expense>> fetchExpenses(String tripId);
 
+  Future<Expense> fetchExpenseDetail(String tripId, String expenseId);
+
   Future<Expense> createExpense(String tripId, Expense expense);
 
-  Future<Expense> updateExpense(String expenseId, Expense expense);
+  Future<Expense> updateExpense(
+    String tripId,
+    String expenseId,
+    Expense expense,
+  );
 
-  Future<void> deleteExpense(String expenseId);
+  Future<void> deleteExpense(String tripId, String expenseId);
 
   Future<UploadedReceiptResult> uploadReceipt({
     required String filePath,
@@ -62,9 +68,15 @@ abstract class ExpensesRemoteDataSource {
     String? filename,
   });
 
-  Future<Dispute> createDispute(String expenseId, Dispute dispute);
+  Future<Dispute> createDispute(
+    String tripId,
+    String expenseId,
+    Dispute dispute,
+  );
 
   Future<Dispute> closeDispute(
+    String tripId,
+    String expenseId,
     String disputeId, {
     required DisputeStatus status,
     String? resolutionComment,
@@ -78,13 +90,21 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
     required this.baseUrl,
     http.Client? client,
     this.authTokenProvider,
+    this.urlResolver,
     this.timeout = const Duration(seconds: 15),
   }) : _client = client ?? http.Client();
 
   final String baseUrl;
   final http.Client _client;
   final Future<String?> Function()? authTokenProvider;
+  final String? Function(String? url)? urlResolver;
   final Duration timeout;
+
+  Expense _normalizeExpense(Expense expense) {
+    final resolved = urlResolver?.call(expense.receiptUrl);
+    if (resolved == null || resolved == expense.receiptUrl) return expense;
+    return expense.copyWith(receiptUrl: resolved);
+  }
 
   Uri _uri(String path) {
     final trimmedBase = baseUrl.endsWith('/')
@@ -112,7 +132,7 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
   Future<List<Expense>> fetchExpenses(String tripId) async {
     final response = await _send(
       () async => _client
-          .get(_uri('/trips/$tripId/expenses'), headers: await _headers())
+          .get(_uri('/trips/$tripId/expenses/'), headers: await _headers())
           .timeout(timeout),
     );
     final decoded = _decodeJson(utf8.decode(response.bodyBytes));
@@ -123,8 +143,22 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
             : const []);
     return items
         .whereType<Map<String, dynamic>>()
-        .map(Expense.fromJson)
+        .map((json) => _normalizeExpense(Expense.fromJson(json)))
         .toList();
+  }
+
+  @override
+  Future<Expense> fetchExpenseDetail(String tripId, String expenseId) async {
+    final response = await _send(
+      () async => _client
+          .get(
+            _uri('/trips/$tripId/expenses/$expenseId'),
+            headers: await _headers(),
+          )
+          .timeout(timeout),
+    );
+    final map = _decodeObject(utf8.decode(response.bodyBytes));
+    return _normalizeExpense(Expense.fromJson(map)).copyWith(isSynced: true);
   }
 
   @override
@@ -132,37 +166,41 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
     final response = await _send(
       () async => _client
           .post(
-            _uri('/trips/$tripId/expenses'),
+            _uri('/trips/$tripId/expenses/'),
             headers: await _headers(),
             body: jsonEncode(expense.toCreatePayload()),
           )
           .timeout(timeout),
     );
     final map = _decodeObject(utf8.decode(response.bodyBytes));
-    return Expense.fromJson(map).copyWith(isSynced: true);
+    return _normalizeExpense(Expense.fromJson(map)).copyWith(isSynced: true);
   }
 
   @override
-  Future<Expense> updateExpense(String expenseId, Expense expense) async {
+  Future<Expense> updateExpense(
+    String tripId,
+    String expenseId,
+    Expense expense,
+  ) async {
     final response = await _send(
       () async => _client
           .patch(
-            _uri('/expenses/$expenseId'),
+            _uri('/trips/$tripId/expenses/$expenseId'),
             headers: await _headers(),
             body: jsonEncode(expense.toUpdatePayload()),
           )
           .timeout(timeout),
     );
     final map = _decodeObject(utf8.decode(response.bodyBytes));
-    return Expense.fromJson(map).copyWith(isSynced: true);
+    return _normalizeExpense(Expense.fromJson(map)).copyWith(isSynced: true);
   }
 
   @override
-  Future<void> deleteExpense(String expenseId) async {
+  Future<void> deleteExpense(String tripId, String expenseId) async {
     await _send(
       () async => _client
           .delete(
-            _uri('/expenses/$expenseId'),
+            _uri('/trips/$tripId/expenses/$expenseId'),
             headers: await _headers(),
           )
           .timeout(timeout),
@@ -201,7 +239,12 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
       final response = await http.Response.fromStream(streamed);
       _ensureSuccess(response);
       final map = _decodeObject(utf8.decode(response.bodyBytes));
-      final result = UploadedReceiptResult.fromJson(map);
+      final parsed = UploadedReceiptResult.fromJson(map);
+      final resolvedUrl = urlResolver?.call(parsed.url) ?? parsed.url;
+      final result = UploadedReceiptResult(
+        url: resolvedUrl,
+        fileId: parsed.fileId,
+      );
       if (result.url.isEmpty) {
         throw const ExpensesApiException(
           message: AppStrings.uploadEmptyUrlError,
@@ -229,11 +272,15 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
   }
 
   @override
-  Future<Dispute> createDispute(String expenseId, Dispute dispute) async {
+  Future<Dispute> createDispute(
+    String tripId,
+    String expenseId,
+    Dispute dispute,
+  ) async {
     final response = await _send(
       () async => _client
           .post(
-            _uri('/expenses/$expenseId/disputes'),
+            _uri('/trips/$tripId/expenses/$expenseId/disputes'),
             headers: await _headers(),
             body: jsonEncode(dispute.toCreatePayload()),
           )
@@ -245,6 +292,8 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
 
   @override
   Future<Dispute> closeDispute(
+    String tripId,
+    String expenseId,
     String disputeId, {
     required DisputeStatus status,
     String? resolutionComment,
@@ -259,13 +308,11 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
     }
     final payload = <String, dynamic>{
       'status': status.apiValue,
-      if (resolutionComment != null && resolutionComment.trim().isNotEmpty)
-        'resolution_comment': resolutionComment.trim(),
     };
     final response = await _send(
       () async => _client
           .patch(
-            _uri('/disputes/$disputeId'),
+            _uri('/trips/$tripId/expenses/$expenseId/disputes/$disputeId'),
             headers: await _headers(),
             body: jsonEncode(payload),
           )
@@ -281,14 +328,19 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
     PlanEventRef event,
   ) async {
     final payload = <String, dynamic>{
-      if (event.clientTempId != null) 'client_temp_id': event.clientTempId,
+      if (event.clientTempId != null &&
+          RegExp(
+            r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+          ).hasMatch(event.clientTempId!))
+        'client_temp_id': event.clientTempId,
       'title': event.title,
-      if (event.startsAt != null) 'starts_at': event.startsAt!.toIso8601String(),
+      if (event.startsAt != null)
+        'scheduled_at': event.startsAt!.toUtc().toIso8601String(),
     };
     final response = await _send(
       () async => _client
           .post(
-            _uri('/trips/$tripId/events'),
+            _uri('/trips/$tripId/plan-events/'),
             headers: await _headers(),
             body: jsonEncode(payload),
           )
@@ -333,7 +385,16 @@ class HttpExpensesRemoteDataSource implements ExpensesRemoteDataSource {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
         if (decoded is Map<String, dynamic>) {
           final serverMsg = decoded['detail'] ?? decoded['message'];
-          if (serverMsg != null) {
+          if (serverMsg is String && serverMsg.isNotEmpty) {
+            detail = serverMsg;
+          } else if (serverMsg is List && serverMsg.isNotEmpty) {
+            final first = serverMsg.first;
+            if (first is Map && first['msg'] != null) {
+              detail = first['msg'].toString();
+            } else {
+              detail = first.toString();
+            }
+          } else if (serverMsg != null) {
             detail = serverMsg.toString();
           }
         }
