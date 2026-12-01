@@ -69,6 +69,19 @@ class _LoginScreenState extends State<LoginScreen> {
   String get _normalizedPhone =>
       _phone.text.trim().replaceAll(RegExp(r'[\s()-]'), '');
 
+  String get _normalizedName =>
+      _name.text.trim().replaceAll(RegExp(r'\s+'), ' ');
+
+  String? _validateName(String? _) {
+    final name = _normalizedName;
+    if (name.isEmpty) return 'Введите имя';
+    if (name.length < 2) return 'Введите не менее двух символов';
+    if (!RegExp(r"^[A-Za-zА-Яа-яЁё][A-Za-zА-Яа-яЁё .'-]*$").hasMatch(name)) {
+      return 'Начните имя с буквы. Допустимы буквы, пробелы, дефис, точка и апостроф';
+    }
+    return null;
+  }
+
   Future<void> _submit() async {
     if (_busy || !_form.currentState!.validate()) return;
     setState(() {
@@ -76,7 +89,7 @@ class _LoginScreenState extends State<LoginScreen> {
       _error = null;
     });
     try {
-      await widget.login(_normalizedPhone, _name.text.trim());
+      await widget.login(_normalizedPhone, _normalizedName);
     } catch (error) {
       if (mounted) setState(() => _error = '$error');
     } finally {
@@ -125,8 +138,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   autofillHints: const [AutofillHints.name],
                   maxLength: 100,
                   decoration: const InputDecoration(labelText: 'Имя'),
-                  validator: (value) =>
-                      value!.trim().isEmpty ? 'Введите имя' : null,
+                  validator: _validateName,
                   onFieldSubmitted: (_) => _submit(),
                 ),
                 if (_error != null) Text(_error!),

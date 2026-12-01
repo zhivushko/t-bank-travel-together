@@ -17,6 +17,7 @@ class _TripApi extends ApiClient {
     'id': 'expense',
     'title': 'Билет',
     'amount': 12500,
+    'paid_by': {'id': 'payer'},
     'plan_event_id': null,
   };
 
@@ -113,6 +114,41 @@ void main() {
     expect(inviteCodeFrom('t-travel.app/join/SOCHI26'), 'SOCHI26');
     expect(inviteCodeFrom('https://other.example/join/SOCHI26'), isNull);
   });
+
+  testWidgets(
+    'Участник видит связанные расходы и может привязать только свои',
+    (tester) async {
+      final api = _TripApi();
+      addTearDown(api.close);
+      api.events.addAll([
+        {'id': 'event', 'title': 'Поезд'},
+        {'id': 'hotel', 'title': 'Отель'},
+      ]);
+      api.expense['plan_event_id'] = 'event';
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: TripScreen(
+            repository: TripsRepository(api),
+            tripId: 'trip',
+            user: const Traveller('member', 'Иван'),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('План поездки'));
+      await tester.pumpAndSettle();
+      expect(find.text('Билет'), findsOneWidget);
+      expect(find.text('Привязать расход'), findsNothing);
+
+      api.expense['paid_by'] = {'id': 'member'};
+      final plan = find.byType(RefreshIndicator);
+      final refresh = tester.widget<RefreshIndicator>(plan).onRefresh();
+      await tester.pumpAndSettle();
+      await refresh;
+      expect(find.text('Привязать расход'), findsOneWidget);
+    },
+  );
 
   testWidgets('Удаляет событие после подтверждения', (tester) async {
     final api = _TripApi();

@@ -1,9 +1,9 @@
 # Путешествуем вместе
 
-Мобильное приложение использует API из ветки `origin/backend`. Для
-запуска нужны PostgreSQL и FastAPI из этой ветки. Бэкенд читает
-`DATABASE_URL` и `JWT_SECRET`, его точка входа — `app.main:app` из
-каталога `backend`. Укажите адрес API с префиксом `/api/v1`.
+Мобильное приложение использует API из ветки `origin/backend`. В рабочей
+копии этой ветки выполните `docker compose up --build` из корня проекта.
+Compose поднимает PostgreSQL и FastAPI на порту 8000 и создаёт схему БД
+при первом запуске. Укажите адрес API с префиксом `/api/v1`.
 
 ```sh
 flutter pub get

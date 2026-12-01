@@ -82,11 +82,13 @@ class PlanExpense {
     : id = json['id'] as String,
       title = json['title'] as String,
       amount = json['amount'] as int,
+      payerId = (json['paid_by'] as Json)['id'] as String,
       planEventId = json['plan_event_id'] as String?;
 
   final String id;
   final String title;
   final int amount;
+  final String payerId;
   final String? planEventId;
 }
 

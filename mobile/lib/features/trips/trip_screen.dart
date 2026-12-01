@@ -189,6 +189,8 @@ class _TripScreenState extends State<TripScreen> {
                 repository: widget.repository,
                 tripId: widget.tripId,
                 readOnly: !summary.isActive,
+                userId: widget.user.id,
+                isOrganizer: organizer,
               ),
             ],
           ),

@@ -10,11 +10,15 @@ class PlanTab extends StatefulWidget {
     required this.repository,
     required this.tripId,
     required this.readOnly,
+    required this.userId,
+    required this.isOrganizer,
   });
 
   final TripsRepository repository;
   final String tripId;
   final bool readOnly;
+  final String userId;
+  final bool isOrganizer;
 
   @override
   State<PlanTab> createState() => _PlanTabState();
@@ -76,15 +80,17 @@ class _PlanTabState extends State<PlanTab> {
     return true;
   }
 
+  bool _canLink(PlanExpense expense, PlanEvent event) =>
+      expense.planEventId != event.id &&
+      (widget.isOrganizer || expense.payerId == widget.userId);
+
   Future<bool> _link(PlanEvent event, List<PlanExpense> expenses) async {
     final expenseId = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
         title: const Text('Привязать расход'),
         children: [
-          for (final expense in expenses.where(
-            (item) => item.planEventId != event.id,
-          ))
+          for (final expense in expenses.where((item) => _canLink(item, event)))
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, expense.id),
               child: Text(
@@ -191,7 +197,7 @@ class _PlanTabState extends State<PlanTab> {
                           trailing: Text(money(expense.amount)),
                         ),
                       if (!widget.readOnly &&
-                          expenses.any((item) => item.planEventId != event.id))
+                          expenses.any((item) => _canLink(item, event)))
                         TextButton.icon(
                           onPressed: _busy
                               ? null
@@ -269,6 +275,15 @@ class _EventDialogState extends State<_EventDialog> {
     );
   }
 
+  String _scheduledAt(DateTime date) {
+    // The API checks the submitted calendar date against the trip dates.
+    final offset = date.timeZoneOffset;
+    final minutes = offset.inMinutes.abs();
+    final hours = (minutes ~/ 60).toString().padLeft(2, '0');
+    final remainder = (minutes % 60).toString().padLeft(2, '0');
+    return '${date.toIso8601String()}${offset.isNegative ? '-' : '+'}$hours:$remainder';
+  }
+
   Future<void> _submit() async {
     if (_busy || !_form.currentState!.validate()) return;
     setState(() {
@@ -279,7 +294,7 @@ class _EventDialogState extends State<_EventDialog> {
       await widget.save({
         'title': _title.text.trim(),
         'status_note': _note.text.trim(),
-        if (_date != null) 'scheduled_at': _date!.toUtc().toIso8601String(),
+        if (_date != null) 'scheduled_at': _scheduledAt(_date!),
         if (_cents != null) 'planned_cost': _cents,
         if (widget.event == null) 'client_temp_id': _tempId,
       });
