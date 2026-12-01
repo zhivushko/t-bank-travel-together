@@ -6,7 +6,7 @@ import 'package:mobile/features/auth/api_client.dart';
 import 'package:mobile/features/auth/auth.dart';
 import 'package:mobile/features/trips/trip_screen.dart';
 import 'package:mobile/features/trips/trips_repository.dart';
-import 'package:mobile/main.dart';
+import 'package:mobile/travel_app.dart';
 import 'package:mobile/theme/travel_theme.dart';
 
 class _TripApi extends ApiClient {
