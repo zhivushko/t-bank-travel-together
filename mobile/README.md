@@ -21,3 +21,8 @@ flutter run --dart-define=API_BASE_URL=http://10.0.2.2:8000/api/v1
 «Вступить по коду». Для открытия HTTPS-ссылок из других приложений домен
 `t-travel.app` должен публиковать `.well-known/assetlinks.json` для подписи
 Android и `.well-known/apple-app-site-association` для команды и bundle ID iOS.
+
+## Демо расходов
+
+Для запуска экранов расходов с тестовой поездкой выполните из каталога
+`mobile` команду `flutter run -t lib/expenses_preview.dart`.
