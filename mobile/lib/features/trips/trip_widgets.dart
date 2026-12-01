@@ -1,0 +1,72 @@
+import 'package:flutter/material.dart';
+
+import 'trips_repository.dart';
+
+class BalanceBadge extends StatelessWidget {
+  const BalanceBadge(this.balance, {super.key});
+
+  final int balance;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    final label = switch (balance) {
+      > 0 => 'Вам должны ${money(balance)}',
+      < 0 => 'Вы должны ${money(balance.abs())}',
+      _ => 'Баланс 0 ₽',
+    };
+    return Chip(
+      label: Text(label),
+      side: BorderSide.none,
+      backgroundColor: switch (balance) {
+        > 0 => colors.primaryContainer,
+        < 0 => colors.errorContainer,
+        _ => colors.surfaceContainerHigh,
+      },
+    );
+  }
+}
+
+class LoadError extends StatelessWidget {
+  const LoadError(this.error, this.retry, {super.key});
+
+  final Object? error;
+  final VoidCallback retry;
+
+  @override
+  Widget build(BuildContext context) => Center(
+    child: Padding(
+      padding: const EdgeInsets.all(24),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text('$error', textAlign: TextAlign.center),
+          TextButton(onPressed: retry, child: const Text('Повторить')),
+        ],
+      ),
+    ),
+  );
+}
+
+Future<bool> confirmAction(
+  BuildContext context,
+  String title,
+  String action,
+) async =>
+    await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: Text(title),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Отмена'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(action),
+          ),
+        ],
+      ),
+    ) ??
+    false;

@@ -1,0 +1,81 @@
+import 'dart:convert';
+import 'dart:io';
+
+typedef Json = Map<String, dynamic>;
+
+class ApiException implements Exception {
+  const ApiException(this.message, [this.status]);
+
+  final String message;
+  final int? status;
+
+  @override
+  String toString() => message;
+}
+
+class ApiClient {
+  ApiClient(this.baseUrl);
+
+  final String baseUrl;
+  final HttpClient _client = HttpClient()
+    ..connectionTimeout = const Duration(seconds: 15);
+  String? token;
+  void Function()? onUnauthorized;
+
+  Future<Json> request(String method, String path, {Json? body}) async {
+    final sessionToken = token;
+    try {
+      return await (() async {
+        final request = await _client.openUrl(
+          method,
+          Uri.parse('${baseUrl.replaceFirst(RegExp(r'/+$'), '')}$path'),
+        );
+        request.headers.set(HttpHeaders.acceptHeader, 'application/json');
+        if (sessionToken != null) {
+          request.headers.set(
+            HttpHeaders.authorizationHeader,
+            'Bearer $sessionToken',
+          );
+        }
+        if (body != null) {
+          request.headers.contentType = ContentType.json;
+          request.write(jsonEncode(body));
+        }
+        final response = await request.close();
+        final content = await utf8.decoder.bind(response).join();
+        if (response.statusCode < 200 || response.statusCode >= 300) {
+          if (response.statusCode == 401 &&
+              sessionToken != null &&
+              sessionToken == token) {
+            onUnauthorized?.call();
+          }
+          String? detail;
+          try {
+            final decoded = jsonDecode(content);
+            if (decoded is Map && decoded['detail'] is String) {
+              detail = decoded['detail'] as String;
+            }
+          } on FormatException {
+            // Proxies can return HTML error pages.
+          }
+          throw ApiException(
+            detail ?? 'Ошибка сервера (${response.statusCode})',
+            response.statusCode,
+          );
+        }
+        return content.isEmpty
+            ? <String, dynamic>{}
+            : jsonDecode(content) as Json;
+      })().timeout(
+        const Duration(seconds: 20),
+        onTimeout: () => throw const ApiException('Сервер не ответил вовремя'),
+      );
+    } on IOException {
+      throw const ApiException('Не удалось подключиться к серверу');
+    } on FormatException {
+      throw const ApiException('Некорректный ответ сервера');
+    }
+  }
+
+  void close() => _client.close(force: true);
+}
