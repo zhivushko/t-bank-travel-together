@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../data/notifications_repository.dart';
 import 'notifications_sheet.dart';
 
-/// AppBar bell button showing real-time unread notifications badge.
 class NotificationBellButton extends StatelessWidget {
   const NotificationBellButton({
     super.key,
@@ -22,7 +23,7 @@ class NotificationBellButton extends StatelessWidget {
         final count = repository.unreadCount;
 
         return IconButton(
-          tooltip: 'Уведомления',
+          tooltip: AppStrings.notificationsTitle,
           onPressed: () => showNotificationsSheet(
             context,
             repository: repository,
@@ -33,7 +34,7 @@ class NotificationBellButton extends StatelessWidget {
             children: [
               const Icon(
                 Icons.notifications_outlined,
-                color: Color(0xFF191C1F),
+                color: TravelColors.text,
               ),
               if (count > 0)
                 Positioned(
@@ -45,8 +46,8 @@ class NotificationBellButton extends StatelessWidget {
                       vertical: 2,
                     ),
                     decoration: BoxDecoration(
-                      color: const Color(0xFFD92D20),
-                      borderRadius: BorderRadius.circular(10),
+                      color: TravelColors.danger,
+                      borderRadius: BorderRadius.circular(TravelRadii.badge),
                     ),
                     constraints: const BoxConstraints(minWidth: 18),
                     child: Text(

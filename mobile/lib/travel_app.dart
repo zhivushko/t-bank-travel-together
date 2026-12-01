@@ -4,18 +4,47 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_localizations/flutter_localizations.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 import 'features/auth/api_client.dart';
 import 'features/auth/auth.dart';
+import 'features/balances/data/balances_remote_data_source.dart';
+import 'features/balances/data/balances_repository.dart';
+import 'features/expenses/expenses.dart';
+import 'features/notifications/data/notifications_remote_data_source.dart';
+import 'features/notifications/data/notifications_repository.dart';
+import 'features/notifications/data/notifications_socket_service.dart';
 import 'features/trips/trip_widgets.dart';
 import 'features/trips/trips_repository.dart';
 import 'features/trips/trips_screen.dart';
+import 'l10n/app_strings.dart';
 import 'theme/travel_theme.dart';
 
 class TravelApp extends StatefulWidget {
-  const TravelApp({super.key, this.links});
+  const TravelApp({
+    super.key,
+    this.links,
+    this.prefs,
+    this.apiClient,
+    this.expensesRemote,
+    this.balancesRemote,
+    this.notificationsRemote,
+    this.notificationsSocket,
+    this.networkStatus,
+    this.onToggleOffline,
+    this.enableDemoQuickLogin = false,
+  });
 
   final Stream<Uri>? links;
+  final SharedPreferences? prefs;
+  final ApiClient? apiClient;
+  final ExpensesRemoteDataSource? expensesRemote;
+  final BalancesRemoteDataSource? balancesRemote;
+  final NotificationsRemoteDataSource? notificationsRemote;
+  final NotificationsSocketClient? notificationsSocket;
+  final NetworkStatusProvider? networkStatus;
+  final VoidCallback? onToggleOffline;
+  final bool enableDemoQuickLogin;
 
   @override
   State<TravelApp> createState() => _TravelAppState();
@@ -25,15 +54,21 @@ class _TravelAppState extends State<TravelApp> {
   static const _configuredUrl = String.fromEnvironment('API_BASE_URL');
   final _navigator = GlobalKey<NavigatorState>();
   final _invites = ValueNotifier<String?>(null);
-  late final _api = ApiClient(
-    _configuredUrl.isNotEmpty
-        ? _configuredUrl
-        : kDebugMode
-        ? 'http://${Platform.isAndroid ? '10.0.2.2' : 'localhost'}:8000/api/v1'
-        : 'https://t-travel.app/api/v1',
-  );
+
+  late final String _baseUrl = _configuredUrl.isNotEmpty
+      ? _configuredUrl
+      : kDebugMode
+      ? 'http://${Platform.isAndroid ? '10.0.2.2' : 'localhost'}:8000/api/v1'
+      : 'https://t-travel.app/api/v1';
+
+  late final ApiClient _api = widget.apiClient ?? ApiClient(_baseUrl);
   late final _auth = AuthRepository(_api);
   late final _trips = TripsRepository(_api);
+
+  ExpensesRepository? _expenses;
+  BalancesRepository? _balances;
+  NotificationsRepository? _notifications;
+
   StreamSubscription<Uri>? _links;
   Traveller? _user;
   Object? _restoreError;
@@ -43,18 +78,65 @@ class _TravelAppState extends State<TravelApp> {
   @override
   void initState() {
     super.initState();
+    _initFeatureRepositories();
     _links = widget.links?.listen(
       (uri) {
         final code = inviteCodeFrom(uri.toString());
         if (code != null) _invites.value = code;
       },
       onError: (Object error, StackTrace stack) {
-        debugPrint(
-          'Не удалось получить ссылку-приглашение: ${error.runtimeType}',
-        );
+        debugPrint('${error.runtimeType}');
       },
     );
     _restore();
+  }
+
+  void _initFeatureRepositories() {
+    final prefs = widget.prefs;
+    if (prefs != null) {
+      _expenses = ExpensesRepository(
+        remote:
+            widget.expensesRemote ??
+            HttpExpensesRemoteDataSource(
+              baseUrl: _baseUrl,
+              authTokenProvider: () async => _api.token,
+            ),
+        localStore: ExpensesLocalStore(prefs),
+        networkStatus: widget.networkStatus,
+      );
+      unawaited(_expenses!.startAutoSync());
+    }
+
+    if (widget.balancesRemote != null || prefs != null) {
+      _balances = BalancesRepository(
+        remote:
+            widget.balancesRemote ??
+            HttpBalancesRemoteDataSource(
+              baseUrl: _baseUrl,
+              authTokenProvider: () async => _api.token,
+            ),
+      );
+    }
+
+    if (widget.notificationsRemote != null || prefs != null) {
+      final wsBase = _baseUrl
+          .replaceFirst(RegExp(r'^https://'), 'wss://')
+          .replaceFirst(RegExp(r'^http://'), 'ws://');
+      _notifications = NotificationsRepository(
+        remote:
+            widget.notificationsRemote ??
+            HttpNotificationsRemoteDataSource(
+              baseUrl: _baseUrl,
+              authTokenProvider: () async => _api.token,
+            ),
+        socketClient:
+            widget.notificationsSocket ??
+            WebSocketNotificationsClient(
+              wsUrl: '$wsBase/ws/notifications',
+              authTokenProvider: () async => _api.token,
+            ),
+      );
+    }
   }
 
   Future<void> _restore() async {
@@ -88,8 +170,13 @@ class _TravelAppState extends State<TravelApp> {
     _startSession(user);
   }
 
+  Future<void> _demoQuickLogin() async {
+    await _login('+79991234567', 'Вы');
+  }
+
   void _startSession(Traveller user) {
     _api.onUnauthorized = () => unawaited(_expireSession());
+    unawaited(_notifications?.init());
     setState(() => _user = user);
   }
 
@@ -125,6 +212,9 @@ class _TravelAppState extends State<TravelApp> {
   void dispose() {
     _links?.cancel();
     _invites.dispose();
+    _expenses?.dispose();
+    _balances?.dispose();
+    _notifications?.dispose();
     _api.close();
     super.dispose();
   }
@@ -134,7 +224,7 @@ class _TravelAppState extends State<TravelApp> {
     final user = _user;
     return MaterialApp(
       navigatorKey: _navigator,
-      title: 'Путешествуем вместе',
+      title: AppStrings.appTitle,
       locale: const Locale('ru'),
       supportedLocales: const [Locale('ru')],
       localizationsDelegates: GlobalMaterialLocalizations.delegates,
@@ -145,12 +235,21 @@ class _TravelAppState extends State<TravelApp> {
           : _restoreError != null
           ? Scaffold(body: LoadError(_restoreError, _restore))
           : user == null
-          ? LoginScreen(login: _login)
+          ? LoginScreen(
+              login: _login,
+              onDemoLogin: widget.enableDemoQuickLogin
+                  ? _demoQuickLogin
+                  : null,
+            )
           : TripsScreen(
               repository: _trips,
               user: user,
               logout: _logout,
               invites: _invites,
+              expensesRepository: _expenses,
+              balancesRepository: _balances,
+              notificationsRepository: _notifications,
+              onToggleOffline: widget.onToggleOffline,
             ),
     );
   }

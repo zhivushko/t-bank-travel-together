@@ -1,11 +1,11 @@
 import 'package:flutter/foundation.dart';
 
+import '../../../l10n/app_strings.dart';
 import '../domain/models/member_balance.dart';
 import '../domain/models/settlement_transfer.dart';
 import '../domain/models/suggested_transfer.dart';
 import 'balances_remote_data_source.dart';
 
-/// State holder for trip balances, transfer suggestions, and settlement history.
 class BalancesRepository extends ChangeNotifier {
   BalancesRepository({required this.remote});
 
@@ -43,7 +43,7 @@ class BalancesRepository extends ChangeNotifier {
     } on BalancesApiException catch (e) {
       _errorMessage = e.message;
     } catch (e) {
-      _errorMessage = 'Не удалось загрузить балансы: $e';
+      _errorMessage = AppStrings.balancesLoadError(e);
     } finally {
       _isLoading = false;
       notifyListeners();
@@ -80,7 +80,7 @@ class BalancesRepository extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = 'Не удалось отправить напоминание: $e';
+      _errorMessage = AppStrings.remindError(e);
       return false;
     } finally {
       _remindingKeys.remove(key);
@@ -119,7 +119,7 @@ class BalancesRepository extends ChangeNotifier {
       _errorMessage = e.message;
       return null;
     } catch (e) {
-      _errorMessage = 'Не удалось отметить перевод: $e';
+      _errorMessage = AppStrings.createTransferError(e);
       return null;
     } finally {
       _isSubmittingTransfer = false;
@@ -157,7 +157,7 @@ class BalancesRepository extends ChangeNotifier {
       _errorMessage = e.message;
       return false;
     } catch (e) {
-      _errorMessage = 'Не удалось обновить статус перевода: $e';
+      _errorMessage = AppStrings.updateTransferError(e);
       return false;
     } finally {
       _updatingTransferIds.remove(transferId);

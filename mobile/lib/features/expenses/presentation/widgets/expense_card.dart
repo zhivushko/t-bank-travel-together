@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../domain/models/expense.dart';
 import '../../domain/utils/split_calculator.dart';
-import '../theme/expense_theme.dart';
 import 'expense_ui_helpers.dart';
 
 class ExpenseCard extends StatelessWidget {
@@ -21,20 +22,17 @@ class ExpenseCard extends StatelessWidget {
     final dateText = ExpenseUiHelpers.formatShortDate(expense.expenseDate);
 
     return Material(
-      color: ExpenseColors.surface,
-      borderRadius: BorderRadius.circular(18),
+      color: TravelColors.surface,
+      borderRadius: BorderRadius.circular(TravelRadii.card),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(TravelRadii.card),
         child: Container(
           padding: const EdgeInsets.all(16),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(
-              color: isDisputed
-                  ? ExpenseColors.disputeBorder.withValues(alpha: 0.7)
-                  : ExpenseColors.border,
-            ),
+          decoration: TravelDecorations.card(
+            borderColor: isDisputed
+                ? TravelColors.warningBorder.withValues(alpha: 0.7)
+                : TravelColors.border,
           ),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -47,7 +45,7 @@ class ExpenseCard extends StatelessWidget {
                     height: 42,
                     decoration: BoxDecoration(
                       color: ExpenseUiHelpers.categoryBgColor(expense.category),
-                      borderRadius: BorderRadius.circular(12),
+                      borderRadius: BorderRadius.circular(TravelRadii.chip),
                     ),
                     child: Icon(
                       ExpenseUiHelpers.categoryIcon(expense.category),
@@ -71,7 +69,7 @@ class ExpenseCard extends StatelessWidget {
                                 style: const TextStyle(
                                   fontSize: 16,
                                   fontWeight: FontWeight.w600,
-                                  color: ExpenseColors.textPrimary,
+                                  color: TravelColors.text,
                                 ),
                                 maxLines: 2,
                                 overflow: TextOverflow.ellipsis,
@@ -85,7 +83,7 @@ class ExpenseCard extends StatelessWidget {
                               style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.w700,
-                                color: ExpenseColors.textPrimary,
+                                color: TravelColors.text,
                               ),
                             ),
                           ],
@@ -95,7 +93,7 @@ class ExpenseCard extends StatelessWidget {
                           '${expense.category.label} • $dateText • ${expense.payerName}',
                           style: const TextStyle(
                             fontSize: 13,
-                            color: ExpenseColors.textSecondary,
+                            color: TravelColors.secondaryText,
                           ),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
@@ -116,32 +114,32 @@ class ExpenseCard extends StatelessWidget {
                   children: [
                     if (isDisputed)
                       const _StatusBadge(
-                        text: '⚠️ Спорный расход',
-                        backgroundColor: ExpenseColors.disputeBg,
-                        borderColor: ExpenseColors.disputeBorder,
-                        textColor: ExpenseColors.disputeText,
+                        text: AppStrings.disputedBadge,
+                        backgroundColor: TravelColors.warningBackground,
+                        borderColor: TravelColors.warningBorder,
+                        textColor: TravelColors.warning,
                       ),
                     if (!expense.isSynced)
                       const _StatusBadge(
                         icon: Icons.cloud_upload_outlined,
-                        text: 'Ожидает отправки',
-                        backgroundColor: ExpenseColors.surfaceSecondary,
-                        textColor: ExpenseColors.textSecondary,
+                        text: AppStrings.pendingSyncBadge,
+                        backgroundColor: TravelColors.secondarySurface,
+                        textColor: TravelColors.secondaryText,
                       ),
                     if (expense.planEventTitle != null &&
                         expense.planEventTitle!.isNotEmpty)
                       _StatusBadge(
                         icon: Icons.event_outlined,
                         text: expense.planEventTitle!,
-                        backgroundColor: ExpenseColors.surfaceSecondary,
-                        textColor: ExpenseColors.textPrimary,
+                        backgroundColor: TravelColors.secondarySurface,
+                        textColor: TravelColors.text,
                       ),
                     if (expense.hasReceipt)
                       const _StatusBadge(
                         icon: Icons.receipt_outlined,
-                        text: 'Чек',
-                        backgroundColor: ExpenseColors.successBg,
-                        textColor: ExpenseColors.successText,
+                        text: AppStrings.receiptChip,
+                        backgroundColor: TravelColors.successBackground,
+                        textColor: TravelColors.success,
                       ),
                   ],
                 ),
@@ -175,7 +173,7 @@ class _StatusBadge extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
         color: backgroundColor,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(TravelRadii.badge),
         border: borderColor != null ? Border.all(color: borderColor!) : null,
       ),
       child: Row(

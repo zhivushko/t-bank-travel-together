@@ -1,6 +1,6 @@
+import '../../../../l10n/app_strings.dart';
 import '../utils/balance_formatter.dart';
 
-/// Optimized debt settlement suggestion between two trip members.
 class SuggestedTransfer {
   const SuggestedTransfer({
     required this.fromUserId,
@@ -18,18 +18,22 @@ class SuggestedTransfer {
   final int amountKopecks;
   final DateTime? lastRemindedAt;
 
-  /// Stable key for tracking per-item reminder/loading state in UI.
   String get uniqueKey => '${fromUserId}_$toUserId';
 
   factory SuggestedTransfer.fromJson(Map<String, dynamic> json) {
     return SuggestedTransfer(
       fromUserId: (json['from_user_id'] ?? '').toString(),
       fromUserName:
-          (json['from_user_name'] ?? json['from_name'] ?? 'Участник')
+          (json['from_user_name'] ??
+                  json['from_name'] ??
+                  AppStrings.memberFallback)
               .toString(),
       toUserId: (json['to_user_id'] ?? '').toString(),
       toUserName:
-          (json['to_user_name'] ?? json['to_name'] ?? 'Участник').toString(),
+          (json['to_user_name'] ??
+                  json['to_name'] ??
+                  AppStrings.memberFallback)
+              .toString(),
       amountKopecks: parseMoneyKopecks(
         json['amount_kopecks'] ?? json['amount'],
       ),

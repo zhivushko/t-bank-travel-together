@@ -1,14 +1,14 @@
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../data/balances_repository.dart';
 import '../../domain/models/member_balance.dart';
 import '../../domain/models/settlement_transfer.dart';
 import '../../domain/models/suggested_transfer.dart';
 import '../../domain/utils/balance_formatter.dart';
 import '../screens/transfer_simulation_screen.dart';
-import '../theme/balance_theme.dart';
 
-/// Main "Баланс" tab widget ready to be embedded in the trip TabBarView.
 class BalancesTab extends StatefulWidget {
   const BalancesTab({
     super.key,
@@ -52,9 +52,7 @@ class _BalancesTabState extends State<BalancesTab> {
 
     if (result == true && mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Перевод отмечен как выполненный'),
-        ),
+        const SnackBar(content: Text(AppStrings.transferMarkedSuccess)),
       );
     }
   }
@@ -69,8 +67,8 @@ class _BalancesTabState extends State<BalancesTab> {
       SnackBar(
         content: Text(
           ok
-              ? 'Напоминание отправлено ${suggestion.fromUserName}'
-              : (widget.repository.errorMessage ?? 'Ошибка отправки'),
+              ? AppStrings.reminderSent(suggestion.fromUserName)
+              : (widget.repository.errorMessage ?? AppStrings.sendError),
         ),
       ),
     );
@@ -78,18 +76,22 @@ class _BalancesTabState extends State<BalancesTab> {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
-      color: BalanceColors.background,
+    return ColoredBox(
+      color: TravelColors.background,
       child: ListenableBuilder(
         listenable: widget.repository,
         builder: (context, _) {
           final repo = widget.repository;
 
           if (repo.isLoading && repo.memberBalances.isEmpty) {
-            return const Center(child: CircularProgressIndicator());
+            return const Center(
+              child: CircularProgressIndicator(color: TravelColors.yellow),
+            );
           }
 
           return RefreshIndicator(
+            color: TravelColors.text,
+            backgroundColor: TravelColors.yellow,
             onRefresh: () => repo.loadBalances(widget.tripId),
             child: ListView(
               padding: const EdgeInsets.all(16),
@@ -98,10 +100,10 @@ class _BalancesTabState extends State<BalancesTab> {
                   _ErrorBanner(message: repo.errorMessage!),
                   const SizedBox(height: 12),
                 ],
-                const _SectionTitle(title: 'Сводка по участникам'),
+                const _SectionTitle(title: AppStrings.balancesMembersSection),
                 const SizedBox(height: 10),
                 if (repo.memberBalances.isEmpty)
-                  const _EmptyCard(text: 'Пока нет данных по балансам')
+                  const _EmptyCard(text: AppStrings.balancesNoData)
                 else
                   ...repo.memberBalances.map(
                     (member) => Padding(
@@ -110,10 +112,12 @@ class _BalancesTabState extends State<BalancesTab> {
                     ),
                   ),
                 const SizedBox(height: 16),
-                const _SectionTitle(title: 'Кому и сколько перевести'),
+                const _SectionTitle(
+                  title: AppStrings.balancesSuggestionsSection,
+                ),
                 const SizedBox(height: 10),
                 if (repo.suggestedTransfers.isEmpty)
-                  const _EmptyCard(text: 'Все долги уже урегулированы')
+                  const _EmptyCard(text: AppStrings.balancesAllSettled)
                 else
                   ...repo.suggestedTransfers.map((suggestion) {
                     final isCurrentUserDebtor =
@@ -130,15 +134,15 @@ class _BalancesTabState extends State<BalancesTab> {
                     );
                   }),
                 const SizedBox(height: 16),
-                const _SectionTitle(title: 'Переводы'),
+                const _SectionTitle(title: AppStrings.balancesTransfersSection),
                 const SizedBox(height: 10),
                 if (repo.transfers.isEmpty)
-                  const _EmptyCard(text: 'Переводов пока не было')
+                  const _EmptyCard(text: AppStrings.balancesNoTransfers)
                 else
                   ...repo.transfers.map((transfer) {
                     final canRespond =
                         transfer.toUserId == widget.currentUserId &&
-                            transfer.status.isMarkedPaid;
+                        transfer.status.isMarkedPaid;
                     return Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: _SettlementTransferCard(
@@ -169,9 +173,9 @@ class _SectionTitle extends StatelessWidget {
     return Text(
       title,
       style: const TextStyle(
-        fontSize: 17,
+        fontSize: 18,
         fontWeight: FontWeight.w700,
-        color: BalanceColors.textPrimary,
+        color: TravelColors.text,
       ),
     );
   }
@@ -186,16 +190,12 @@ class _EmptyCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: BalanceColors.surface,
-        borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: BalanceColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Text(
         text,
         style: const TextStyle(
           fontSize: 14,
-          color: BalanceColors.textSecondary,
+          color: TravelColors.secondaryText,
         ),
       ),
     );
@@ -212,15 +212,15 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
-        color: BalanceColors.dangerBg,
-        borderRadius: BorderRadius.circular(14),
+        color: TravelColors.dangerBackground,
+        borderRadius: BorderRadius.circular(TravelRadii.field),
       ),
       child: Text(
         message,
         style: const TextStyle(
           fontSize: 13,
           fontWeight: FontWeight.w600,
-          color: BalanceColors.dangerText,
+          color: TravelColors.danger,
         ),
       ),
     );
@@ -235,23 +235,19 @@ class _MemberBalanceCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final netColor = member.isCreditor
-        ? BalanceColors.successText
+        ? TravelColors.success
         : (member.isDebtor
-            ? BalanceColors.dangerText
-            : BalanceColors.textSecondary);
+              ? TravelColors.danger
+              : TravelColors.secondaryText);
     final netBg = member.isCreditor
-        ? BalanceColors.successBg
+        ? TravelColors.successBackground
         : (member.isDebtor
-            ? BalanceColors.dangerBg
-            : BalanceColors.surfaceSecondary);
+              ? TravelColors.dangerBackground
+              : TravelColors.secondarySurface);
 
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: BalanceColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: BalanceColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Row(
         children: [
           Expanded(
@@ -263,15 +259,18 @@ class _MemberBalanceCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 16,
                     fontWeight: FontWeight.w600,
-                    color: BalanceColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
                 const SizedBox(height: 6),
                 Text(
-                  'Оплатил: ${formatKopecks(member.paidKopecks)} • Должен: ${formatKopecks(member.owedKopecks)}',
+                  AppStrings.memberPaidAndOwed(
+                    formatKopecks(member.paidKopecks),
+                    formatKopecks(member.owedKopecks),
+                  ),
                   style: const TextStyle(
                     fontSize: 13,
-                    color: BalanceColors.textSecondary,
+                    color: TravelColors.secondaryText,
                   ),
                 ),
               ],
@@ -282,7 +281,7 @@ class _MemberBalanceCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
               color: netBg,
-              borderRadius: BorderRadius.circular(12),
+              borderRadius: BorderRadius.circular(TravelRadii.chip),
             ),
             child: Text(
               formatKopecks(member.netBalanceKopecks, showPlus: true),
@@ -318,11 +317,7 @@ class _SuggestedTransferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: BalanceColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: BalanceColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
@@ -334,7 +329,7 @@ class _SuggestedTransferCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 15,
                     fontWeight: FontWeight.w600,
-                    color: BalanceColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
               ),
@@ -344,7 +339,7 @@ class _SuggestedTransferCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: BalanceColors.textPrimary,
+                  color: TravelColors.text,
                 ),
               ),
             ],
@@ -357,15 +352,15 @@ class _SuggestedTransferCard extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: onPayTap,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: BalanceColors.primaryYellow,
-                      foregroundColor: BalanceColors.textPrimary,
+                      backgroundColor: TravelColors.yellow,
+                      foregroundColor: TravelColors.text,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(TravelRadii.chip),
                       ),
                     ),
                     child: const Text(
-                      'Перевести',
+                      AppStrings.transferButton,
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -380,17 +375,21 @@ class _SuggestedTransferCard extends StatelessWidget {
                             height: 14,
                             child: CircularProgressIndicator(strokeWidth: 2),
                           )
-                        : const Icon(Icons.notifications_active_outlined,
-                            size: 18),
+                        : const Icon(
+                            Icons.notifications_active_outlined,
+                            size: 18,
+                          ),
                     label: Text(
-                      isReminding ? 'Отправка...' : 'Напомнить',
+                      isReminding
+                          ? AppStrings.remindingButton
+                          : AppStrings.remindButton,
                       style: const TextStyle(fontWeight: FontWeight.w600),
                     ),
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: BalanceColors.textPrimary,
-                      side: const BorderSide(color: BalanceColors.border),
+                      foregroundColor: TravelColors.text,
+                      side: const BorderSide(color: TravelColors.border),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(TravelRadii.chip),
                       ),
                     ),
                   ),
@@ -421,26 +420,26 @@ class _SettlementTransferCard extends StatelessWidget {
   Color get _statusBg {
     switch (transfer.status) {
       case TransferStatus.confirmed:
-        return BalanceColors.successBg;
+        return TravelColors.successBackground;
       case TransferStatus.rejected:
-        return BalanceColors.dangerBg;
+        return TravelColors.dangerBackground;
       case TransferStatus.markedPaid:
-        return BalanceColors.warningBg;
+        return TravelColors.warningBackground;
       case TransferStatus.pending:
-        return BalanceColors.surfaceSecondary;
+        return TravelColors.secondarySurface;
     }
   }
 
   Color get _statusText {
     switch (transfer.status) {
       case TransferStatus.confirmed:
-        return BalanceColors.successText;
+        return TravelColors.success;
       case TransferStatus.rejected:
-        return BalanceColors.dangerText;
+        return TravelColors.danger;
       case TransferStatus.markedPaid:
-        return BalanceColors.warningText;
+        return TravelColors.warning;
       case TransferStatus.pending:
-        return BalanceColors.textSecondary;
+        return TravelColors.secondaryText;
     }
   }
 
@@ -448,20 +447,13 @@ class _SettlementTransferCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(16),
-      decoration: BoxDecoration(
-        color: BalanceColors.surface,
-        borderRadius: BorderRadius.circular(18),
-        border: Border.all(color: BalanceColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
           Row(
             children: [
-              Text(
-                transfer.sticker,
-                style: const TextStyle(fontSize: 22),
-              ),
+              Text(transfer.sticker, style: const TextStyle(fontSize: 22)),
               const SizedBox(width: 10),
               Expanded(
                 child: Column(
@@ -472,7 +464,7 @@ class _SettlementTransferCard extends StatelessWidget {
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: BalanceColors.textPrimary,
+                        color: TravelColors.text,
                       ),
                     ),
                     const SizedBox(height: 2),
@@ -480,7 +472,7 @@ class _SettlementTransferCard extends StatelessWidget {
                       transfer.bank.label,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: BalanceColors.textSecondary,
+                        color: TravelColors.secondaryText,
                       ),
                     ),
                   ],
@@ -491,18 +483,19 @@ class _SettlementTransferCard extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
-                  color: BalanceColors.textPrimary,
+                  color: TravelColors.text,
                 ),
               ),
             ],
           ),
-          if (transfer.comment != null && transfer.comment!.trim().isNotEmpty) ...[
+          if (transfer.comment != null &&
+              transfer.comment!.trim().isNotEmpty) ...[
             const SizedBox(height: 8),
             Text(
               transfer.comment!,
               style: const TextStyle(
                 fontSize: 13,
-                color: BalanceColors.textSecondary,
+                color: TravelColors.secondaryText,
               ),
             ),
           ],
@@ -511,7 +504,7 @@ class _SettlementTransferCard extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
             decoration: BoxDecoration(
               color: _statusBg,
-              borderRadius: BorderRadius.circular(10),
+              borderRadius: BorderRadius.circular(TravelRadii.badge),
             ),
             child: Text(
               transfer.status.label,
@@ -530,15 +523,15 @@ class _SettlementTransferCard extends StatelessWidget {
                   child: ElevatedButton(
                     onPressed: isUpdating ? null : onConfirm,
                     style: ElevatedButton.styleFrom(
-                      backgroundColor: BalanceColors.successBg,
-                      foregroundColor: BalanceColors.successText,
+                      backgroundColor: TravelColors.successBackground,
+                      foregroundColor: TravelColors.success,
                       elevation: 0,
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(TravelRadii.chip),
                       ),
                     ),
                     child: const Text(
-                      'Подтвердить',
+                      AppStrings.confirmButton,
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),
@@ -548,14 +541,14 @@ class _SettlementTransferCard extends StatelessWidget {
                   child: OutlinedButton(
                     onPressed: isUpdating ? null : onReject,
                     style: OutlinedButton.styleFrom(
-                      foregroundColor: BalanceColors.dangerText,
-                      side: const BorderSide(color: BalanceColors.dangerText),
+                      foregroundColor: TravelColors.danger,
+                      side: const BorderSide(color: TravelColors.danger),
                       shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(12),
+                        borderRadius: BorderRadius.circular(TravelRadii.chip),
                       ),
                     ),
                     child: const Text(
-                      'Отклонить',
+                      AppStrings.rejectButton,
                       style: TextStyle(fontWeight: FontWeight.w700),
                     ),
                   ),

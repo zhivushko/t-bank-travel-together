@@ -1,21 +1,17 @@
-/// Lifecycle state of an expense dispute.
+import '../../../../l10n/app_strings.dart';
+
 enum DisputeStatus {
-  open('OPEN', 'Открыт'),
-  resolved('RESOLVED', 'Урегулирован'),
-  cancelled('CANCELLED', 'Отменён');
+  open('OPEN', AppStrings.disputeOpen),
+  resolved('RESOLVED', AppStrings.disputeResolved),
+  cancelled('CANCELLED', AppStrings.disputeCancelled);
 
   const DisputeStatus(this.apiValue, this.label);
 
-  /// Backend wire identifier.
   final String apiValue;
-
-  /// Human-readable Russian label.
   final String label;
 
-  /// Whether this dispute is still active.
   bool get isOpen => this == DisputeStatus.open;
 
-  /// Parses a [DisputeStatus] from a backend string, defaulting to [open].
   static DisputeStatus fromApi(String? value) {
     if (value == null) return DisputeStatus.open;
     final normalized = value.trim().toUpperCase();
@@ -28,7 +24,6 @@ enum DisputeStatus {
   }
 }
 
-/// Dispute opened on an expense by a trip participant.
 class Dispute {
   const Dispute({
     this.id,
@@ -58,22 +53,22 @@ class Dispute {
   final DateTime? closedAt;
   final bool isSynced;
 
-  /// Stable identifier across offline creation and server sync.
   String get effectiveId => id ?? clientTempId;
 
   factory Dispute.fromJson(Map<String, dynamic> json) {
     final id = json['id']?.toString();
-    final tempId =
-        (json['client_temp_id'] ?? id ?? '').toString();
+    final tempId = (json['client_temp_id'] ?? id ?? '').toString();
     return Dispute(
       id: id,
       clientTempId: tempId,
       expenseId: json['expense_id']?.toString(),
       expenseClientTempId: json['expense_client_temp_id']?.toString(),
-      openedByUserId:
-          (json['opened_by_user_id'] ?? json['author_id'] ?? '').toString(),
+      openedByUserId: (json['opened_by_user_id'] ?? json['author_id'] ?? '')
+          .toString(),
       openedByName:
-          (json['opened_by_name'] ?? json['author_name'] ?? 'Участник')
+          (json['opened_by_name'] ??
+                  json['author_name'] ??
+                  AppStrings.memberFallback)
               .toString(),
       reason: (json['reason'] ?? json['comment'] ?? '').toString(),
       status: DisputeStatus.fromApi(json['status'] as String?),
@@ -106,7 +101,6 @@ class Dispute {
     };
   }
 
-  /// Payload sent to `POST /expenses/{expenseId}/disputes`.
   Map<String, dynamic> toCreatePayload() {
     return {
       'client_temp_id': clientTempId,
@@ -165,17 +159,17 @@ class Dispute {
 
   @override
   int get hashCode => Object.hash(
-        id,
-        clientTempId,
-        expenseId,
-        expenseClientTempId,
-        openedByUserId,
-        openedByName,
-        reason,
-        status,
-        resolutionComment,
-        createdAt,
-        closedAt,
-        isSynced,
-      );
+    id,
+    clientTempId,
+    expenseId,
+    expenseClientTempId,
+    openedByUserId,
+    openedByName,
+    reason,
+    status,
+    resolutionComment,
+    createdAt,
+    closedAt,
+    isSynced,
+  );
 }

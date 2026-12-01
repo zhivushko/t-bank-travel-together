@@ -1,13 +1,11 @@
 import 'dart:math';
 
-/// Generates unique `client_temp_id` identifiers for offline-first idempotency.
 class TempIdGenerator {
   TempIdGenerator._();
 
   static final Random _random = Random();
   static int _sequence = 0;
 
-  /// Generates a collision-resistant client temporary identifier.
   static String generate({String prefix = 'tmp'}) {
     _sequence = (_sequence + 1) % 1000000;
     final micros = DateTime.now().microsecondsSinceEpoch;

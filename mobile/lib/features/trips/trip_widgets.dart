@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../theme/travel_theme.dart';
 import 'trips_repository.dart';
 
@@ -11,9 +12,9 @@ class BalanceBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final label = switch (balance) {
-      > 0 => 'Вам должны ${money(balance)}',
-      < 0 => 'Вы должны ${money(balance.abs())}',
-      _ => 'Баланс 0 ₽',
+      > 0 => AppStrings.owedToYou(money(balance)),
+      < 0 => AppStrings.youOwe(money(balance.abs())),
+      _ => AppStrings.zeroBalance,
     };
     final (background, foreground) = switch (balance) {
       > 0 => (TravelColors.successBackground, TravelColors.success),
@@ -23,7 +24,7 @@ class BalanceBadge extends StatelessWidget {
     return DecoratedBox(
       decoration: BoxDecoration(
         color: background,
-        borderRadius: BorderRadius.circular(10),
+        borderRadius: BorderRadius.circular(TravelRadii.badge),
       ),
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
@@ -50,7 +51,7 @@ class LoadError extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         children: [
           Text('$error', textAlign: TextAlign.center),
-          TextButton(onPressed: retry, child: const Text('Повторить')),
+          TextButton(onPressed: retry, child: const Text(AppStrings.retry)),
         ],
       ),
     ),
@@ -69,7 +70,7 @@ Future<bool> confirmAction(
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Отмена'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(context, true),

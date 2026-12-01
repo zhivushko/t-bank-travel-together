@@ -23,7 +23,6 @@ abstract class NotificationsSocketClient {
   void dispose();
 }
 
-/// WebSocket client for `/ws/notifications` using `dart:io` [WebSocket].
 class WebSocketNotificationsClient implements NotificationsSocketClient {
   WebSocketNotificationsClient({
     required this.wsUrl,
@@ -114,7 +113,7 @@ class WebSocketNotificationsClient implements NotificationsSocketClient {
         );
       }
     } catch (_) {
-      // Ignore malformed frames so a single bad payload doesn't break the stream.
+      return;
     }
   }
 
@@ -154,7 +153,6 @@ class WebSocketNotificationsClient implements NotificationsSocketClient {
   }
 }
 
-/// In-memory mock WebSocket client for testing real-time notification updates.
 class MockNotificationsSocketClient implements NotificationsSocketClient {
   final StreamController<NotificationsSocketEvent> _controller =
       StreamController<NotificationsSocketEvent>.broadcast();

@@ -1,10 +1,10 @@
+import '../../../../l10n/app_strings.dart';
 import '../utils/balance_formatter.dart';
 
-/// Supported banks for simulated settlement transfers.
 enum TransferBank {
-  tbank('TBANK', 'Т-Банк'),
-  sber('SBER', 'Сбер'),
-  gpb('GPB', 'Газпромбанк');
+  tbank('TBANK', AppStrings.bankTbank),
+  sber('SBER', AppStrings.bankSber),
+  gpb('GPB', AppStrings.bankGpb);
 
   const TransferBank(this.apiValue, this.label);
 
@@ -21,12 +21,11 @@ enum TransferBank {
   }
 }
 
-/// Lifecycle status of a settlement transfer.
 enum TransferStatus {
-  pending('PENDING', 'Ожидает'),
-  markedPaid('MARKED_PAID', 'Отмечен переведённым'),
-  confirmed('CONFIRMED', 'Подтверждён'),
-  rejected('REJECTED', 'Отклонён');
+  pending('PENDING', AppStrings.transferPending),
+  markedPaid('MARKED_PAID', AppStrings.transferMarkedPaid),
+  confirmed('CONFIRMED', AppStrings.transferConfirmed),
+  rejected('REJECTED', AppStrings.transferRejected);
 
   const TransferStatus(this.apiValue, this.label);
 
@@ -47,7 +46,6 @@ enum TransferStatus {
   }
 }
 
-/// Recorded settlement transfer between two trip participants.
 class SettlementTransfer {
   const SettlementTransfer({
     required this.id,

@@ -1,4 +1,5 @@
-/// Lightweight representation of a trip participant used for payers and shares.
+import '../../../../l10n/app_strings.dart';
+
 class ExpenseMember {
   const ExpenseMember({
     required this.id,
@@ -13,7 +14,8 @@ class ExpenseMember {
   factory ExpenseMember.fromJson(Map<String, dynamic> json) {
     return ExpenseMember(
       id: (json['id'] ?? json['user_id'] ?? '').toString(),
-      name: (json['name'] ?? json['display_name'] ?? 'Участник').toString(),
+      name: (json['name'] ?? json['display_name'] ?? AppStrings.memberFallback)
+          .toString(),
       avatarUrl: json['avatar_url'] as String?,
     );
   }
@@ -39,7 +41,6 @@ class ExpenseMember {
   int get hashCode => Object.hash(id, name, avatarUrl);
 }
 
-/// Lightweight reference to a trip [PlanEvent] that an expense can link to.
 class PlanEventRef {
   const PlanEventRef({
     this.id,
@@ -55,7 +56,6 @@ class PlanEventRef {
   final DateTime? startsAt;
   final bool isSynced;
 
-  /// Stable identifier for UI selection before server sync assigns [id].
   String get effectiveId => id ?? clientTempId ?? title;
 
   factory PlanEventRef.fromJson(Map<String, dynamic> json) {
@@ -108,6 +108,5 @@ class PlanEventRef {
           isSynced == other.isSynced;
 
   @override
-  int get hashCode =>
-      Object.hash(id, clientTempId, title, startsAt, isSynced);
+  int get hashCode => Object.hash(id, clientTempId, title, startsAt, isSynced);
 }

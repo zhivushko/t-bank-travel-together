@@ -2,13 +2,13 @@ import 'dart:async';
 
 import 'package:flutter/material.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../data/expenses_repository.dart';
 import '../../domain/models/expense.dart';
 import '../../domain/models/expense_category.dart';
 import '../../domain/utils/split_calculator.dart';
-import '../theme/expense_theme.dart';
 import 'expense_card.dart';
-import 'expense_ui_helpers.dart';
 
 class ExpensesTab extends StatefulWidget {
   const ExpensesTab({
@@ -109,12 +109,12 @@ class _ExpensesTabState extends State<ExpensesTab> {
     final disputedCount = _expenses.where((e) => e.hasActiveDispute).length;
 
     return ColoredBox(
-      color: ExpenseColors.background,
+      color: TravelColors.background,
       child: Stack(
         children: [
           RefreshIndicator(
-            color: ExpenseColors.textPrimary,
-            backgroundColor: ExpenseColors.primaryYellow,
+            color: TravelColors.text,
+            backgroundColor: TravelColors.yellow,
             onRefresh: _loadExpenses,
             child: CustomScrollView(
               physics: const AlwaysScrollableScrollPhysics(),
@@ -157,11 +157,11 @@ class _ExpensesTabState extends State<ExpensesTab> {
                       ),
                       const SizedBox(height: 16),
                       const Text(
-                        'Расходы группы',
+                        AppStrings.groupExpensesTitle,
                         style: TextStyle(
                           fontSize: 18,
                           fontWeight: FontWeight.w700,
-                          color: ExpenseColors.textPrimary,
+                          color: TravelColors.text,
                         ),
                       ),
                       const SizedBox(height: 12),
@@ -170,7 +170,7 @@ class _ExpensesTabState extends State<ExpensesTab> {
                           padding: EdgeInsets.symmetric(vertical: 48),
                           child: Center(
                             child: CircularProgressIndicator(
-                              color: ExpenseColors.primaryYellow,
+                              color: TravelColors.yellow,
                             ),
                           ),
                         )
@@ -206,11 +206,11 @@ class _ExpensesTabState extends State<ExpensesTab> {
               bottom: 16,
               child: FloatingActionButton(
                 onPressed: widget.onAddExpenseTap,
-                backgroundColor: ExpenseColors.primaryYellow,
-                foregroundColor: ExpenseColors.textPrimary,
+                backgroundColor: TravelColors.yellow,
+                foregroundColor: TravelColors.text,
                 elevation: 3,
                 shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(18),
+                  borderRadius: BorderRadius.circular(TravelRadii.card),
                 ),
                 child: const Icon(Icons.add_rounded, size: 28),
               ),
@@ -236,11 +236,7 @@ class _SummaryCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.all(18),
-      decoration: BoxDecoration(
-        color: ExpenseColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ExpenseColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Row(
         children: [
           Expanded(
@@ -248,11 +244,11 @@ class _SummaryCard extends StatelessWidget {
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 const Text(
-                  'Итоговые расходы',
+                  AppStrings.expensesTotalTitle,
                   style: TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
-                    color: ExpenseColors.textSecondary,
+                    color: TravelColors.secondaryText,
                   ),
                 ),
                 const SizedBox(height: 6),
@@ -261,16 +257,16 @@ class _SummaryCard extends StatelessWidget {
                   style: const TextStyle(
                     fontSize: 28,
                     fontWeight: FontWeight.w800,
-                    color: ExpenseColors.textPrimary,
+                    color: TravelColors.text,
                     letterSpacing: -0.5,
                   ),
                 ),
                 const SizedBox(height: 4),
                 Text(
-                  ExpenseUiHelpers.pluralizeExpenses(count),
+                  AppStrings.pluralizeExpenses(count),
                   style: const TextStyle(
                     fontSize: 13,
-                    color: ExpenseColors.textSecondary,
+                    color: TravelColors.secondaryText,
                   ),
                 ),
               ],
@@ -280,16 +276,16 @@ class _SummaryCard extends StatelessWidget {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
               decoration: BoxDecoration(
-                color: ExpenseColors.disputeBg,
-                borderRadius: BorderRadius.circular(12),
-                border: Border.all(color: ExpenseColors.disputeBorder),
+                color: TravelColors.warningBackground,
+                borderRadius: BorderRadius.circular(TravelRadii.chip),
+                border: Border.all(color: TravelColors.warningBorder),
               ),
               child: Text(
-                '⚠️ Споров: $disputedCount',
+                AppStrings.disputedCountBadge(disputedCount),
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.w600,
-                  color: ExpenseColors.disputeText,
+                  color: TravelColors.warning,
                 ),
               ),
             ),
@@ -316,26 +312,26 @@ class _OfflineBanner extends StatelessWidget {
   Widget build(BuildContext context) {
     final String title;
     if (isSyncing) {
-      title = 'Синхронизация оффлайн-очереди...';
+      title = AppStrings.offlineSyncing;
     } else if (!isOnline) {
       title = pendingCount > 0
-          ? 'Вы оффлайн • В очереди: $pendingCount'
-          : 'Вы оффлайн • Изменения сохранятся локально';
+          ? AppStrings.offlineQueueCount(pendingCount)
+          : AppStrings.offlineModeHint;
     } else {
-      title = 'Ожидают отправки: $pendingCount';
+      title = AppStrings.pendingQueueCount(pendingCount);
     }
 
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: ExpenseColors.offlinePillBg,
-        borderRadius: BorderRadius.circular(14),
+        color: TravelColors.offlinePillBackground,
+        borderRadius: BorderRadius.circular(TravelRadii.field),
       ),
       child: Row(
         children: [
           Icon(
             isOnline ? Icons.sync_rounded : Icons.wifi_off_rounded,
-            color: ExpenseColors.primaryYellow,
+            color: TravelColors.yellow,
             size: 18,
           ),
           const SizedBox(width: 10),
@@ -353,12 +349,12 @@ class _OfflineBanner extends StatelessWidget {
             TextButton(
               onPressed: onSyncTap,
               style: TextButton.styleFrom(
-                foregroundColor: ExpenseColors.primaryYellow,
+                foregroundColor: TravelColors.yellow,
                 padding: const EdgeInsets.symmetric(horizontal: 8),
                 minimumSize: const Size(0, 32),
               ),
               child: const Text(
-                'Отправить',
+                AppStrings.sendNow,
                 style: TextStyle(fontWeight: FontWeight.w700),
               ),
             ),
@@ -385,7 +381,7 @@ class _CategoryFilterRow extends StatelessWidget {
         scrollDirection: Axis.horizontal,
         children: [
           _FilterChip(
-            label: 'Все',
+            label: AppStrings.filterAll,
             isSelected: selected == null,
             onTap: () => onSelected(null),
           ),
@@ -419,19 +415,17 @@ class _FilterChip extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: isSelected ? ExpenseColors.primaryYellow : ExpenseColors.surface,
-      borderRadius: BorderRadius.circular(12),
+      color: isSelected ? TravelColors.yellow : TravelColors.surface,
+      borderRadius: BorderRadius.circular(TravelRadii.chip),
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(TravelRadii.chip),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(12),
+            borderRadius: BorderRadius.circular(TravelRadii.chip),
             border: Border.all(
-              color: isSelected
-                  ? ExpenseColors.primaryYellow
-                  : ExpenseColors.border,
+              color: isSelected ? TravelColors.yellow : TravelColors.border,
             ),
           ),
           child: Text(
@@ -439,7 +433,7 @@ class _FilterChip extends StatelessWidget {
             style: TextStyle(
               fontSize: 13,
               fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
-              color: ExpenseColors.textPrimary,
+              color: TravelColors.text,
             ),
           ),
         ),
@@ -463,36 +457,34 @@ class _EmptyExpensesView extends StatelessWidget {
   Widget build(BuildContext context) {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 36),
-      decoration: BoxDecoration(
-        color: ExpenseColors.surface,
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: ExpenseColors.border),
-      ),
+      decoration: TravelDecorations.card(),
       child: Column(
         children: [
           const Icon(
             Icons.receipt_long_outlined,
             size: 44,
-            color: ExpenseColors.textSecondary,
+            color: TravelColors.secondaryText,
           ),
           const SizedBox(height: 12),
           Text(
-            isFiltered ? 'В этой категории пока нет трат' : 'Пока нет расходов',
+            isFiltered
+                ? AppStrings.emptyCategoryExpenses
+                : AppStrings.emptyExpenses,
             style: const TextStyle(
               fontSize: 16,
               fontWeight: FontWeight.w700,
-              color: ExpenseColors.textPrimary,
+              color: TravelColors.text,
             ),
             textAlign: TextAlign.center,
           ),
           const SizedBox(height: 6),
           Text(
             isFiltered
-                ? 'Попробуйте выбрать другую категорию или сбросить фильтр.'
-                : 'Добавьте первую трату поездки, чтобы распределить её между участниками.',
+                ? AppStrings.emptyCategoryHint
+                : AppStrings.emptyExpensesHint,
             style: const TextStyle(
               fontSize: 13,
-              color: ExpenseColors.textSecondary,
+              color: TravelColors.secondaryText,
             ),
             textAlign: TextAlign.center,
           ),
@@ -500,23 +492,12 @@ class _EmptyExpensesView extends StatelessWidget {
           if (isFiltered)
             OutlinedButton(
               onPressed: onResetFilter,
-              child: const Text('Показать все расходы'),
+              child: const Text(AppStrings.showAllExpenses),
             )
           else if (onAddTap != null)
             ElevatedButton(
               onPressed: onAddTap,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ExpenseColors.primaryYellow,
-                foregroundColor: ExpenseColors.textPrimary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(14),
-                ),
-              ),
-              child: const Text(
-                'Добавить расход',
-                style: TextStyle(fontWeight: FontWeight.w700),
-              ),
+              child: const Text(AppStrings.addExpense),
             ),
         ],
       ),
@@ -538,25 +519,22 @@ class _ErrorBanner extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(14),
       decoration: BoxDecoration(
-        color: ExpenseColors.dangerBg,
-        borderRadius: BorderRadius.circular(14),
+        color: TravelColors.dangerBackground,
+        borderRadius: BorderRadius.circular(TravelRadii.field),
       ),
       child: Row(
         children: [
-          const Icon(Icons.error_outline, color: ExpenseColors.dangerText),
+          const Icon(Icons.error_outline, color: TravelColors.danger),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(
-                color: ExpenseColors.dangerText,
-                fontSize: 13,
-              ),
+              style: const TextStyle(color: TravelColors.danger, fontSize: 13),
             ),
           ),
           TextButton(
             onPressed: onRetry,
-            child: const Text('Повторить'),
+            child: const Text(AppStrings.retry),
           ),
         ],
       ),

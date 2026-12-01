@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import '../../l10n/app_strings.dart';
 import '../../theme/travel_theme.dart';
 import '../auth/api_client.dart';
 import 'trip_widgets.dart';
@@ -42,7 +43,7 @@ class _PlanTabState extends State<PlanTab> {
     try {
       await data;
     } catch (_) {
-      // The list renders the load error and a retry action.
+      return;
     }
   }
 
@@ -74,7 +75,11 @@ class _PlanTabState extends State<PlanTab> {
       false;
 
   Future<bool> _delete(PlanEvent event) async {
-    if (!await confirmAction(context, 'Удалить «${event.title}»?', 'Удалить')) {
+    if (!await confirmAction(
+      context,
+      AppStrings.deleteEventTitle(event.title),
+      AppStrings.delete,
+    )) {
       return false;
     }
     await widget.repository.deleteEvent(widget.tripId, event.id);
@@ -89,14 +94,14 @@ class _PlanTabState extends State<PlanTab> {
     final expenseId = await showDialog<String>(
       context: context,
       builder: (context) => SimpleDialog(
-        title: const Text('Привязать расход'),
+        title: const Text(AppStrings.linkExpenseTitle),
         children: [
           for (final expense in expenses.where((item) => _canLink(item, event)))
             SimpleDialogOption(
               onPressed: () => Navigator.pop(context, expense.id),
               child: Text(
                 '${expense.title} · ${money(expense.amount)}'
-                '${expense.planEventId == null ? '' : ' (перенести связь)'}',
+                '${expense.planEventId == null ? '' : AppStrings.moveLinkSuffix}',
               ),
             ),
         ],
@@ -117,9 +122,7 @@ class _PlanTabState extends State<PlanTab> {
       if (snapshot.hasError) {
         final error = snapshot.error;
         return LoadError(
-          error is ParallelWaitError
-              ? 'Не удалось загрузить план или расходы'
-              : error,
+          error is ParallelWaitError ? AppStrings.planLoadError : error,
           _refresh,
         );
       }
@@ -137,14 +140,14 @@ class _PlanTabState extends State<PlanTab> {
                 child: FilledButton.icon(
                   onPressed: _busy ? null : () => _change(_edit),
                   icon: const Icon(Icons.add),
-                  label: const Text('Добавить событие'),
+                  label: const Text(AppStrings.addEvent),
                 ),
               ),
             if (!widget.readOnly) const SizedBox(height: 12),
             if (events.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 24),
-                child: Text('В плане пока нет событий'),
+                child: Text(AppStrings.planEmpty),
               ),
             for (final event in events)
               Card(
@@ -173,7 +176,7 @@ class _PlanTabState extends State<PlanTab> {
                                 when note.isNotEmpty)
                               note,
                             if (event.plannedCost case final cost?)
-                              'По плану ${money(cost)}',
+                              AppStrings.plannedCost(money(cost)),
                           ].join('\n'),
                         ),
                         trailing: widget.readOnly
@@ -188,11 +191,11 @@ class _PlanTabState extends State<PlanTab> {
                                 itemBuilder: (_) => const [
                                   PopupMenuItem(
                                     value: 'edit',
-                                    child: Text('Редактировать'),
+                                    child: Text(AppStrings.edit),
                                   ),
                                   PopupMenuItem(
                                     value: 'delete',
-                                    child: Text('Удалить'),
+                                    child: Text(AppStrings.delete),
                                   ),
                                 ],
                               ),
@@ -206,7 +209,9 @@ class _PlanTabState extends State<PlanTab> {
                             horizontal: 8,
                           ),
                           shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
+                            borderRadius: BorderRadius.circular(
+                              TravelRadii.chip,
+                            ),
                           ),
                           tileColor: TravelColors.successBackground,
                           iconColor: TravelColors.success,
@@ -221,7 +226,7 @@ class _PlanTabState extends State<PlanTab> {
                               ? null
                               : () => _change(() => _link(event, expenses)),
                           icon: const Icon(Icons.link),
-                          label: const Text('Привязать расход'),
+                          label: const Text(AppStrings.linkExpenseTitle),
                         ),
                     ],
                   ),
@@ -294,7 +299,6 @@ class _EventDialogState extends State<_EventDialog> {
   }
 
   String _scheduledAt(DateTime date) {
-    // The API checks the submitted calendar date against the trip dates.
     final offset = date.timeZoneOffset;
     final minutes = offset.inMinutes.abs();
     final hours = (minutes ~/ 60).toString().padLeft(2, '0');
@@ -339,7 +343,9 @@ class _EventDialogState extends State<_EventDialog> {
       canPop: !_busy,
       child: AlertDialog(
         title: Text(
-          widget.event == null ? 'Новое событие' : 'Редактировать событие',
+          widget.event == null
+              ? AppStrings.newEventTitle
+              : AppStrings.editEventTitle,
         ),
         scrollable: true,
         content: Form(
@@ -350,39 +356,44 @@ class _EventDialogState extends State<_EventDialog> {
               TextFormField(
                 controller: _title,
                 maxLength: 150,
-                decoration: const InputDecoration(labelText: 'Название'),
+                decoration: const InputDecoration(
+                  labelText: AppStrings.titleLabel,
+                ),
                 validator: (value) =>
-                    value!.trim().isEmpty ? 'Введите название' : null,
+                    value!.trim().isEmpty ? AppStrings.enterTitle : null,
               ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _note,
                 maxLength: 120,
-                decoration: const InputDecoration(labelText: 'Заметка'),
+                decoration: const InputDecoration(
+                  labelText: AppStrings.noteLabel,
+                ),
               ),
+              const SizedBox(height: 8),
               TextFormField(
                 controller: _cost,
                 keyboardType: const TextInputType.numberWithOptions(
                   decimal: true,
                 ),
                 decoration: const InputDecoration(
-                  labelText: 'Плановая стоимость, ₽',
+                  labelText: AppStrings.plannedCostLabel,
                 ),
                 validator: (value) {
                   if (value!.trim().isEmpty &&
                       widget.event?.plannedCost == null) {
                     return null;
                   }
-                  return _cents == null
-                      ? 'Введите сумму от 0 до 21 474 836,47 ₽'
-                      : null;
+                  return _cents == null ? AppStrings.invalidPlannedCost : null;
                 },
               ),
+              const SizedBox(height: 8),
               TextButton.icon(
                 onPressed: _busy ? null : _pickDate,
                 icon: const Icon(Icons.event_outlined),
                 label: Text(
                   _date == null
-                      ? 'Выбрать дату и время'
+                      ? AppStrings.pickDateTime
                       : '${format.formatMediumDate(_date!)} · '
                             '${format.formatTimeOfDay(TimeOfDay.fromDateTime(_date!))}',
                 ),
@@ -394,11 +405,11 @@ class _EventDialogState extends State<_EventDialog> {
         actions: [
           TextButton(
             onPressed: _busy ? null : () => Navigator.pop(context),
-            child: const Text('Отмена'),
+            child: const Text(AppStrings.cancel),
           ),
           FilledButton(
             onPressed: _busy ? null : _submit,
-            child: Text(_busy ? 'Сохраняем…' : 'Сохранить'),
+            child: Text(_busy ? AppStrings.saving : AppStrings.save),
           ),
         ],
       ),

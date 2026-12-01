@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:http/http.dart' as http;
 
+import '../../../l10n/app_strings.dart';
 import '../domain/models/member_balance.dart';
 import '../domain/models/settlement_transfer.dart';
 import '../domain/models/suggested_transfer.dart';
@@ -242,17 +243,17 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
       rethrow;
     } on SocketException catch (e) {
       throw BalancesApiException(
-        message: 'Нет подключения к сети: ${e.message}',
+        message: AppStrings.networkUnavailable(e.message),
         isNetworkError: true,
       );
     } on TimeoutException {
       throw const BalancesApiException(
-        message: 'Превышено время ожидания ответа сервера',
+        message: AppStrings.networkTimeoutError,
         isNetworkError: true,
       );
     } on http.ClientException catch (e) {
       throw BalancesApiException(
-        message: 'Ошибка сети: ${e.message}',
+        message: AppStrings.networkError(e.message),
         isNetworkError: true,
       );
     }
@@ -262,7 +263,7 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
     if (response.statusCode >= 200 && response.statusCode < 300) {
       return;
     }
-    var detail = 'Ошибка сервера (${response.statusCode})';
+    var detail = AppStrings.serverError(response.statusCode);
     if (response.bodyBytes.isNotEmpty) {
       try {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
@@ -273,7 +274,7 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
           }
         }
       } catch (_) {
-        // Keep default status message when body is non-JSON.
+        detail = AppStrings.serverError(response.statusCode);
       }
     }
     throw BalancesApiException(
@@ -289,12 +290,11 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
       return decoded;
     }
     throw const BalancesApiException(
-      message: 'Некорректный формат ответа сервера',
+      message: AppStrings.invalidServerFormat,
     );
   }
 }
 
-/// In-memory mock data source for independent UI development and testing.
 class MockBalancesRemoteDataSource implements BalancesRemoteDataSource {
   MockBalancesRemoteDataSource({
     this.currentUserId = 'u1',

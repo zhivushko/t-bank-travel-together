@@ -3,6 +3,8 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../../../l10n/app_strings.dart';
+import '../../../../theme/travel_theme.dart';
 import '../../data/expenses_remote_data_source.dart';
 import '../../data/expenses_repository.dart';
 import '../../domain/models/expense.dart';
@@ -12,7 +14,6 @@ import '../../domain/models/expense_share.dart';
 import '../../domain/models/split_type.dart';
 import '../../domain/utils/split_calculator.dart';
 import '../../domain/utils/temp_id_generator.dart';
-import '../theme/expense_theme.dart';
 import '../widgets/expense_ui_helpers.dart';
 
 typedef ReceiptFilePicker = Future<String?> Function(ImageSource source);
@@ -115,7 +116,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     if (widget.members.isEmpty) {
       return ExpenseMember(
         id: initial?.payerId ?? widget.currentUserId,
-        name: initial?.payerName ?? 'Вы',
+        name: initial?.payerName ?? AppStrings.you,
       );
     }
     final targetId = initial?.payerId ?? widget.currentUserId;
@@ -163,9 +164,8 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   int get _totalKopecks =>
       SplitCalculator.parseRublesToKopecks(_amountController.text) ?? 0;
 
-  List<ExpenseMember> get _equalParticipants => widget.members
-      .where((m) => _selectedEqualUserIds.contains(m.id))
-      .toList();
+  List<ExpenseMember> get _equalParticipants =>
+      widget.members.where((m) => _selectedEqualUserIds.contains(m.id)).toList();
 
   List<ExpenseShare> _computeCurrentShares() {
     if (_splitType == SplitType.equal) {
@@ -213,7 +213,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
           totalKopecks: _totalKopecks,
           allocatedKopecks: 0,
           remainingKopecks: _totalKopecks,
-          errorMessage: 'Некорректная сумма у участника ${member.name}',
+          errorMessage: AppStrings.invalidParticipantShare(member.name),
         );
       }
       map[member.id] = parsed;
@@ -227,10 +227,6 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   Future<void> _pickReceiptSource() async {
     final source = await showModalBottomSheet<ImageSource>(
       context: context,
-      backgroundColor: ExpenseColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (sheetContext) {
         return SafeArea(
           child: Column(
@@ -239,12 +235,12 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               const SizedBox(height: 8),
               ListTile(
                 leading: const Icon(Icons.photo_camera_outlined),
-                title: const Text('Сделать фото'),
+                title: const Text(AppStrings.takePhoto),
                 onTap: () => Navigator.of(sheetContext).pop(ImageSource.camera),
               ),
               ListTile(
                 leading: const Icon(Icons.photo_library_outlined),
-                title: const Text('Выбрать из галереи'),
+                title: const Text(AppStrings.chooseFromGallery),
                 onTap: () =>
                     Navigator.of(sheetContext).pop(ImageSource.gallery),
               ),
@@ -287,7 +283,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     } on ExpensesApiException catch (e) {
       if (!mounted) return;
       if (e.isRetryableOffline) {
-        _showMessage('Чек сохранён локально и загрузится при появлении сети');
+        _showMessage(AppStrings.receiptSavedOffline);
       } else {
         _showMessage(e.message);
       }
@@ -310,10 +306,6 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   Future<void> _selectPayer() async {
     final selected = await showModalBottomSheet<ExpenseMember>(
       context: context,
-      backgroundColor: ExpenseColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (sheetContext) {
         return SafeArea(
           child: Column(
@@ -322,31 +314,28 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  'Кто оплатил',
+                  AppStrings.whoPaid,
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: ExpenseColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
               ),
               for (final member in widget.members)
                 ListTile(
                   leading: CircleAvatar(
-                    backgroundColor: ExpenseColors.surfaceSecondary,
+                    backgroundColor: TravelColors.secondarySurface,
                     child: Text(
                       member.name.isNotEmpty
                           ? member.name[0].toUpperCase()
                           : '?',
-                      style: const TextStyle(color: ExpenseColors.textPrimary),
+                      style: const TextStyle(color: TravelColors.text),
                     ),
                   ),
                   title: Text(member.name),
                   trailing: member.id == _payer.id
-                      ? const Icon(
-                          Icons.check_circle,
-                          color: ExpenseColors.textPrimary,
-                        )
+                      ? const Icon(Icons.check_circle, color: TravelColors.text)
                       : null,
                   onTap: () => Navigator.of(sheetContext).pop(member),
                 ),
@@ -364,13 +353,9 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
   }
 
   Future<void> _selectPlanEvent() async {
-    final sentinelNone = const PlanEventRef(id: '__none__', title: '');
+    const sentinelNone = PlanEventRef(id: '__none__', title: '');
     final picked = await showModalBottomSheet<PlanEventRef>(
       context: context,
-      backgroundColor: ExpenseColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
-      ),
       builder: (sheetContext) {
         return SafeArea(
           child: Column(
@@ -379,17 +364,17 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
               const Padding(
                 padding: EdgeInsets.all(16),
                 child: Text(
-                  'Событие плана',
+                  AppStrings.planEventLabel,
                   style: TextStyle(
                     fontSize: 17,
                     fontWeight: FontWeight.w700,
-                    color: ExpenseColors.textPrimary,
+                    color: TravelColors.text,
                   ),
                 ),
               ),
               ListTile(
                 leading: const Icon(Icons.close),
-                title: const Text('Без привязки'),
+                title: const Text(AppStrings.noPlanEvent),
                 trailing: _selectedEvent == null
                     ? const Icon(Icons.check_circle)
                     : null,
@@ -437,12 +422,12 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
     if (!(_formKey.currentState?.validate() ?? false)) return;
 
     if (_totalKopecks <= 0) {
-      setState(() => _splitError = 'Укажите сумму расхода больше 0 ₽');
+      setState(() => _splitError = AppStrings.splitAmountGreaterThanZero);
       return;
     }
 
     if (_splitType == SplitType.equal && _equalParticipants.isEmpty) {
-      setState(() => _splitError = 'Выберите хотя бы одного участника');
+      setState(() => _splitError = AppStrings.selectAtLeastOneParticipant);
       return;
     }
 
@@ -456,7 +441,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
 
     final shares = _computeCurrentShares();
     if (shares.isEmpty) {
-      setState(() => _splitError = 'Не удалось рассчитать доли участников');
+      setState(() => _splitError = AppStrings.couldNotComputeShares);
       return;
     }
 
@@ -521,25 +506,18 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
         : null;
 
     return Scaffold(
-      backgroundColor: ExpenseColors.background,
+      backgroundColor: TravelColors.background,
       appBar: AppBar(
-        backgroundColor: ExpenseColors.background,
-        elevation: 0,
-        scrolledUnderElevation: 0,
-        foregroundColor: ExpenseColors.textPrimary,
         title: Text(
-          widget.isEditing ? 'Редактировать расход' : 'Новый расход',
-          style: const TextStyle(
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-            color: ExpenseColors.textPrimary,
-          ),
+          widget.isEditing
+              ? AppStrings.editExpenseTitle
+              : AppStrings.newExpenseTitle,
         ),
       ),
       body: Form(
         key: _formKey,
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(16, 8, 16, 32),
+          padding: const EdgeInsets.fromLTRB(16, 12, 16, 32),
           children: [
             _MainInputsCard(
               amountController: _amountController,
@@ -558,7 +536,7 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
             const SizedBox(height: 12),
             _MetadataCard(
               payerName: _payer.name,
-              planEventTitle: _selectedEvent?.title ?? 'Без привязки',
+              planEventTitle: _selectedEvent?.title ?? AppStrings.noPlanEvent,
               dateText: ExpenseUiHelpers.formatShortDate(_expenseDate),
               onPayerTap: _selectPayer,
               onEventTap: _selectPlanEvent,
@@ -596,37 +574,22 @@ class _ExpenseFormScreenState extends State<ExpenseFormScreen> {
       bottomNavigationBar: SafeArea(
         child: Padding(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 16),
-          child: SizedBox(
-            height: 52,
-            child: ElevatedButton(
-              onPressed: _saving || _uploadingReceipt ? null : _submit,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: ExpenseColors.primaryYellow,
-                foregroundColor: ExpenseColors.textPrimary,
-                elevation: 0,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(16),
-                ),
-              ),
-              child: _saving
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.5,
-                        color: ExpenseColors.textPrimary,
-                      ),
-                    )
-                  : Text(
-                      widget.isEditing
-                          ? 'Сохранить изменения'
-                          : 'Добавить расход',
-                      style: const TextStyle(
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                      ),
+          child: FilledButton(
+            onPressed: _saving || _uploadingReceipt ? null : _submit,
+            child: _saving
+                ? const SizedBox(
+                    width: 22,
+                    height: 22,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2.5,
+                      color: TravelColors.text,
                     ),
-            ),
+                  )
+                : Text(
+                    widget.isEditing
+                        ? AppStrings.saveChanges
+                        : AppStrings.addExpense,
+                  ),
           ),
         ),
       ),
@@ -650,88 +613,80 @@ class _MainInputsCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: ExpenseColors.surface,
+      color: TravelColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: ExpenseColors.border),
+        borderRadius: BorderRadius.circular(TravelRadii.card),
+        side: const BorderSide(color: TravelColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          TextFormField(
-            controller: amountController,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
-            style: const TextStyle(
-              fontSize: 28,
-              fontWeight: FontWeight.w800,
-              color: ExpenseColors.textPrimary,
-            ),
-            decoration: InputDecoration(
-              labelText: 'Сумма, ₽',
-              hintText: '0',
-              suffixText: '₽',
-              filled: true,
-              fillColor: ExpenseColors.surfaceSecondary,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
+            TextFormField(
+              controller: amountController,
+              keyboardType: const TextInputType.numberWithOptions(
+                decimal: true,
               ),
-            ),
-            validator: (value) {
-              final kopecks = SplitCalculator.parseRublesToKopecks(value ?? '');
-              if (kopecks == null || kopecks <= 0) {
-                return 'Введите сумму больше 0';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 12),
-          TextFormField(
-            controller: titleController,
-            textCapitalization: TextCapitalization.sentences,
-            decoration: InputDecoration(
-              labelText: 'Название расхода',
-              hintText: 'Например: Отель или Ужин',
-              filled: true,
-              fillColor: ExpenseColors.surfaceSecondary,
-              border: OutlineInputBorder(
-                borderRadius: BorderRadius.circular(14),
-                borderSide: BorderSide.none,
+              style: const TextStyle(
+                fontSize: 28,
+                fontWeight: FontWeight.w800,
+                color: TravelColors.text,
               ),
+              decoration: const InputDecoration(
+                labelText: AppStrings.amountLabel,
+                hintText: '0',
+                suffixText: AppStrings.currencySuffix,
+              ),
+              validator: (value) {
+                final kopecks = SplitCalculator.parseRublesToKopecks(
+                  value ?? '',
+                );
+                if (kopecks == null || kopecks <= 0) {
+                  return AppStrings.amountMustBePositive;
+                }
+                return null;
+              },
             ),
-            validator: (value) {
-              if (value == null || value.trim().isEmpty) {
-                return 'Введите название расхода';
-              }
-              return null;
-            },
-          ),
-          const SizedBox(height: 14),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final category in ExpenseCategory.values)
-                ChoiceChip(
-                  label: Text(category.label),
-                  selected: selectedCategory == category,
-                  selectedColor: ExpenseColors.primaryYellow,
-                  backgroundColor: ExpenseColors.surfaceSecondary,
-                  side: BorderSide.none,
-                  labelStyle: TextStyle(
-                    fontSize: 13,
-                    fontWeight: selectedCategory == category
-                        ? FontWeight.w700
-                        : FontWeight.w500,
-                    color: ExpenseColors.textPrimary,
+            const SizedBox(height: 12),
+            TextFormField(
+              controller: titleController,
+              textCapitalization: TextCapitalization.sentences,
+              decoration: const InputDecoration(
+                labelText: AppStrings.expenseTitleLabel,
+                hintText: AppStrings.expenseTitleHint,
+              ),
+              validator: (value) {
+                if (value == null || value.trim().isEmpty) {
+                  return AppStrings.enterExpenseTitle;
+                }
+                return null;
+              },
+            ),
+            const SizedBox(height: 14),
+            Wrap(
+              spacing: 8,
+              runSpacing: 8,
+              children: [
+                for (final category in ExpenseCategory.values)
+                  ChoiceChip(
+                    label: Text(category.label),
+                    selected: selectedCategory == category,
+                    selectedColor: TravelColors.yellow,
+                    backgroundColor: TravelColors.secondarySurface,
+                    side: BorderSide.none,
+                    labelStyle: TextStyle(
+                      fontSize: 13,
+                      fontWeight: selectedCategory == category
+                          ? FontWeight.w700
+                          : FontWeight.w500,
+                      color: TravelColors.text,
+                    ),
+                    onSelected: (_) => onCategorySelected(category),
                   ),
-                  onSelected: (_) => onCategorySelected(category),
-                ),
-            ],
-          ),
+              ],
+            ),
           ],
         ),
       ),
@@ -761,32 +716,29 @@ class _ReceiptPickerCard extends StatelessWidget {
         (localReceiptPath != null && localReceiptPath!.isNotEmpty);
 
     return Material(
-      color: ExpenseColors.surface,
-      borderRadius: BorderRadius.circular(18),
+      color: TravelColors.surface,
+      borderRadius: BorderRadius.circular(TravelRadii.card),
       child: InkWell(
         onTap: uploading ? null : onPickTap,
-        borderRadius: BorderRadius.circular(18),
+        borderRadius: BorderRadius.circular(TravelRadii.card),
         child: Container(
           padding: const EdgeInsets.all(14),
-          decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(18),
-            border: Border.all(color: ExpenseColors.border),
-          ),
+          decoration: TravelDecorations.card(),
           child: Row(
             children: [
               Container(
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: ExpenseColors.surfaceSecondary,
-                  borderRadius: BorderRadius.circular(12),
+                  color: TravelColors.secondarySurface,
+                  borderRadius: BorderRadius.circular(TravelRadii.chip),
                 ),
                 child: uploading
                     ? const Padding(
                         padding: EdgeInsets.all(12),
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          color: ExpenseColors.textPrimary,
+                          color: TravelColors.text,
                         ),
                       )
                     : _buildLeadingPreview(hasFile),
@@ -798,26 +750,26 @@ class _ReceiptPickerCard extends StatelessWidget {
                   children: [
                     Text(
                       uploading
-                          ? 'Загрузка чека...'
+                          ? AppStrings.uploadingReceipt
                           : hasFile
-                              ? (receiptUrl != null
-                                  ? 'Чек загружен'
-                                  : 'Чек выбран локально')
-                              : 'Прикрепить фото чека',
+                          ? (receiptUrl != null
+                                ? AppStrings.receiptUploaded
+                                : AppStrings.receiptSelectedLocally)
+                          : AppStrings.attachReceiptPhoto,
                       style: const TextStyle(
                         fontSize: 15,
                         fontWeight: FontWeight.w600,
-                        color: ExpenseColors.textPrimary,
+                        color: TravelColors.text,
                       ),
                     ),
                     const SizedBox(height: 2),
                     Text(
                       hasFile
-                          ? 'Нажмите, чтобы заменить фото'
-                          : 'Камера или галерея',
+                          ? AppStrings.tapToReplacePhoto
+                          : AppStrings.cameraOrGallery,
                       style: const TextStyle(
                         fontSize: 12,
-                        color: ExpenseColors.textSecondary,
+                        color: TravelColors.secondaryText,
                       ),
                     ),
                   ],
@@ -826,10 +778,10 @@ class _ReceiptPickerCard extends StatelessWidget {
               if (hasFile && !uploading)
                 IconButton(
                   onPressed: onRemoveTap,
-                  tooltip: 'Удалить чек',
+                  tooltip: AppStrings.removeReceiptTooltip,
                   icon: const Icon(
                     Icons.close_rounded,
-                    color: ExpenseColors.textSecondary,
+                    color: TravelColors.secondaryText,
                   ),
                 ),
             ],
@@ -844,19 +796,19 @@ class _ReceiptPickerCard extends StatelessWidget {
         localReceiptPath!.isNotEmpty &&
         File(localReceiptPath!).existsSync()) {
       return ClipRRect(
-        borderRadius: BorderRadius.circular(12),
+        borderRadius: BorderRadius.circular(TravelRadii.chip),
         child: Image.file(File(localReceiptPath!), fit: BoxFit.cover),
       );
     }
     if (receiptUrl != null && receiptUrl!.isNotEmpty) {
       return const Icon(
         Icons.receipt_long_rounded,
-        color: ExpenseColors.successText,
+        color: TravelColors.success,
       );
     }
     return Icon(
       hasFile ? Icons.receipt_long_rounded : Icons.photo_camera_outlined,
-      color: ExpenseColors.textPrimary,
+      color: TravelColors.text,
     );
   }
 }
@@ -881,28 +833,28 @@ class _MetadataCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return Material(
-      color: ExpenseColors.surface,
+      color: TravelColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: ExpenseColors.border),
+        borderRadius: BorderRadius.circular(TravelRadii.card),
+        side: const BorderSide(color: TravelColors.border),
       ),
       child: Column(
         children: [
           _SelectorRow(
-            label: 'Плательщик',
+            label: AppStrings.payerLabel,
             value: payerName,
             onTap: onPayerTap,
           ),
           const Divider(height: 1),
           _SelectorRow(
-            label: 'Событие плана',
+            label: AppStrings.planEventLabel,
             value: planEventTitle,
             onTap: onEventTap,
           ),
           const Divider(height: 1),
           _SelectorRow(
-            label: 'Дата',
+            label: AppStrings.dateLabel,
             value: dateText,
             onTap: onDateTap,
           ),
@@ -935,7 +887,7 @@ class _SelectorRow extends StatelessWidget {
               label,
               style: const TextStyle(
                 fontSize: 15,
-                color: ExpenseColors.textSecondary,
+                color: TravelColors.secondaryText,
               ),
             ),
             const SizedBox(width: 12),
@@ -946,7 +898,7 @@ class _SelectorRow extends StatelessWidget {
                 style: const TextStyle(
                   fontSize: 15,
                   fontWeight: FontWeight.w600,
-                  color: ExpenseColors.textPrimary,
+                  color: TravelColors.text,
                 ),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
@@ -955,7 +907,7 @@ class _SelectorRow extends StatelessWidget {
             const SizedBox(width: 4),
             const Icon(
               Icons.chevron_right_rounded,
-              color: ExpenseColors.textSecondary,
+              color: TravelColors.secondaryText,
             ),
           ],
         ),
@@ -994,158 +946,154 @@ class _SplitSectionCard extends StatelessWidget {
     };
 
     return Material(
-      color: ExpenseColors.surface,
+      color: TravelColors.surface,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(18),
-        side: const BorderSide(color: ExpenseColors.border),
+        borderRadius: BorderRadius.circular(TravelRadii.card),
+        side: const BorderSide(color: TravelColors.border),
       ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-          Container(
-            padding: const EdgeInsets.all(4),
-            decoration: BoxDecoration(
-              color: ExpenseColors.surfaceSecondary,
-              borderRadius: BorderRadius.circular(14),
-            ),
-            child: Row(
-              children: [
-                for (final type in SplitType.values)
-                  Expanded(
-                    child: GestureDetector(
-                      onTap: () => onSplitTypeChanged(type),
-                      child: Container(
-                        padding: const EdgeInsets.symmetric(vertical: 10),
-                        decoration: BoxDecoration(
-                          color: splitType == type
-                              ? ExpenseColors.primaryYellow
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(10),
-                        ),
-                        child: Text(
-                          type.label,
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            fontSize: 14,
-                            fontWeight: splitType == type
-                                ? FontWeight.w700
-                                : FontWeight.w500,
-                            color: ExpenseColors.textPrimary,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-          const SizedBox(height: 14),
-          if (splitType == SplitType.equal)
-            for (final member in members)
-              CheckboxListTile(
-                contentPadding: EdgeInsets.zero,
-                value: selectedEqualUserIds.contains(member.id),
-                activeColor: ExpenseColors.primaryYellow,
-                checkColor: ExpenseColors.textPrimary,
-                controlAffinity: ListTileControlAffinity.leading,
-                title: Text(
-                  member.name,
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: ExpenseColors.textPrimary,
-                  ),
-                ),
-                secondary: Text(
-                  selectedEqualUserIds.contains(member.id)
-                      ? SplitCalculator.formatKopecks(
-                          shareByUserId[member.id] ?? 0,
-                        )
-                      : '0 ₽',
-                  style: const TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w700,
-                    color: ExpenseColors.textPrimary,
-                  ),
-                ),
-                onChanged: (checked) {
-                  if (checked != null) {
-                    onToggleEqualMember(member.id, checked);
-                  }
-                },
-              )
-          else ...[
-            for (final member in members) ...[
-              Padding(
-                padding: const EdgeInsets.symmetric(vertical: 6),
-                child: Row(
-                  children: [
-                    Expanded(
-                      child: Text(
-                        member.name,
-                        style: const TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.w500,
-                          color: ExpenseColors.textPrimary,
-                        ),
-                      ),
-                    ),
-                    SizedBox(
-                      width: 130,
-                      child: TextField(
-                        key: ValueKey('exact_${member.id}'),
-                        controller: exactControllers[member.id],
-                        keyboardType: const TextInputType.numberWithOptions(
-                          decimal: true,
-                        ),
-                        textAlign: TextAlign.end,
-                        decoration: InputDecoration(
-                          hintText: '0',
-                          suffixText: '₽',
-                          isDense: true,
-                          filled: true,
-                          fillColor: ExpenseColors.surfaceSecondary,
-                          border: OutlineInputBorder(
-                            borderRadius: BorderRadius.circular(12),
-                            borderSide: BorderSide.none,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+            Container(
+              padding: const EdgeInsets.all(4),
+              decoration: BoxDecoration(
+                color: TravelColors.secondarySurface,
+                borderRadius: BorderRadius.circular(TravelRadii.field),
               ),
+              child: Row(
+                children: [
+                  for (final type in SplitType.values)
+                    Expanded(
+                      child: GestureDetector(
+                        onTap: () => onSplitTypeChanged(type),
+                        child: Container(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                          decoration: BoxDecoration(
+                            color: splitType == type
+                                ? TravelColors.yellow
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              TravelRadii.badge,
+                            ),
+                          ),
+                          child: Text(
+                            type.label,
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontSize: 14,
+                              fontWeight: splitType == type
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
+                              color: TravelColors.text,
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 14),
+            if (splitType == SplitType.equal)
+              for (final member in members)
+                CheckboxListTile(
+                  contentPadding: EdgeInsets.zero,
+                  value: selectedEqualUserIds.contains(member.id),
+                  activeColor: TravelColors.yellow,
+                  checkColor: TravelColors.text,
+                  controlAffinity: ListTileControlAffinity.leading,
+                  title: Text(
+                    member.name,
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: TravelColors.text,
+                    ),
+                  ),
+                  secondary: Text(
+                    selectedEqualUserIds.contains(member.id)
+                        ? SplitCalculator.formatKopecks(
+                            shareByUserId[member.id] ?? 0,
+                          )
+                        : '0 ₽',
+                    style: const TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w700,
+                      color: TravelColors.text,
+                    ),
+                  ),
+                  onChanged: (checked) {
+                    if (checked != null) {
+                      onToggleEqualMember(member.id, checked);
+                    }
+                  },
+                )
+            else ...[
+              for (final member in members) ...[
+                Padding(
+                  padding: const EdgeInsets.symmetric(vertical: 6),
+                  child: Row(
+                    children: [
+                      Expanded(
+                        child: Text(
+                          member.name,
+                          style: const TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.w500,
+                            color: TravelColors.text,
+                          ),
+                        ),
+                      ),
+                      SizedBox(
+                        width: 130,
+                        child: TextField(
+                          key: ValueKey('exact_${member.id}'),
+                          controller: exactControllers[member.id],
+                          keyboardType: const TextInputType.numberWithOptions(
+                            decimal: true,
+                          ),
+                          textAlign: TextAlign.end,
+                          decoration: const InputDecoration(
+                            hintText: '0',
+                            suffixText: AppStrings.currencySuffix,
+                            isDense: true,
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ],
+              if (exactValidation != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  exactValidation!.isValid
+                      ? AppStrings.exactSplitComplete
+                      : (exactValidation!.errorMessage ?? ''),
+                  style: TextStyle(
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: exactValidation!.isValid
+                        ? TravelColors.success
+                        : TravelColors.warning,
+                  ),
+                ),
+              ],
             ],
-            if (exactValidation != null) ...[
-              const SizedBox(height: 10),
+            if (splitError != null) ...[
+              const SizedBox(height: 8),
               Text(
-                exactValidation!.isValid
-                    ? 'Сумма распределена полностью'
-                    : (exactValidation!.errorMessage ?? ''),
-                style: TextStyle(
+                splitError!,
+                style: const TextStyle(
                   fontSize: 13,
                   fontWeight: FontWeight.w600,
-                  color: exactValidation!.isValid
-                      ? ExpenseColors.successText
-                      : ExpenseColors.disputeText,
+                  color: TravelColors.danger,
                 ),
               ),
             ],
-          ],
-          if (splitError != null) ...[
-            const SizedBox(height: 8),
-            Text(
-              splitError!,
-              style: const TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.w600,
-                color: ExpenseColors.dangerText,
-              ),
-            ),
-          ],
           ],
         ),
       ),

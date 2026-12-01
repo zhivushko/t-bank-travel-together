@@ -1,7 +1,7 @@
+import '../../../../l10n/app_strings.dart';
 import '../models/expense_member.dart';
 import '../models/expense_share.dart';
 
-/// Result of validating an [EXACT] split against an expense total.
 class ExactSplitValidation {
   const ExactSplitValidation({
     required this.isValid,
@@ -14,22 +14,13 @@ class ExactSplitValidation {
   final bool isValid;
   final int totalKopecks;
   final int allocatedKopecks;
-
-  /// Positive when more needs to be distributed; negative when over-allocated.
   final int remainingKopecks;
   final String? errorMessage;
 }
 
-/// Deterministic money math and formatting helpers in integer kopecks.
 class SplitCalculator {
   SplitCalculator._();
 
-  /// Divides [totalKopecks] equally across [participants].
-  ///
-  /// Any remainder kopecks (`totalKopecks % participants.length`) are assigned
-  /// `+1` kopeck each to the first `remainder` participants in list order
-  /// (or with [priorityUserId] placed first when provided), ensuring the shares
-  /// always sum strictly to [totalKopecks].
   static List<ExpenseShare> splitEqual({
     required int totalKopecks,
     required List<ExpenseMember> participants,
@@ -78,7 +69,6 @@ class SplitCalculator {
     return shares;
   }
 
-  /// Validates user-entered exact amounts in kopecks against [totalKopecks].
   static ExactSplitValidation validateExact({
     required int totalKopecks,
     required Map<String, int> sharesKopecks,
@@ -89,7 +79,7 @@ class SplitCalculator {
         totalKopecks: totalKopecks,
         allocatedKopecks: 0,
         remainingKopecks: totalKopecks,
-        errorMessage: 'Укажите сумму расхода больше 0 ₽',
+        errorMessage: AppStrings.splitAmountGreaterThanZero,
       );
     }
 
@@ -101,7 +91,7 @@ class SplitCalculator {
           totalKopecks: totalKopecks,
           allocatedKopecks: allocated,
           remainingKopecks: totalKopecks - allocated,
-          errorMessage: 'Доля участника не может быть отрицательной',
+          errorMessage: AppStrings.negativeShareError,
         );
       }
       allocated += value;
@@ -114,15 +104,15 @@ class SplitCalculator {
         totalKopecks: totalKopecks,
         allocatedKopecks: allocated,
         remainingKopecks: remaining,
-        errorMessage: 'Укажите долю хотя бы для одного участника',
+        errorMessage: AppStrings.atLeastOneShareError,
       );
     }
 
     if (remaining != 0) {
       final diffFormatted = formatKopecks(remaining.abs());
       final message = remaining > 0
-          ? 'Осталось распределить: $diffFormatted'
-          : 'Превышение суммы на: $diffFormatted';
+          ? AppStrings.remainingToDistribute(diffFormatted)
+          : AppStrings.overAllocatedBy(diffFormatted);
       return ExactSplitValidation(
         isValid: false,
         totalKopecks: totalKopecks,
@@ -140,7 +130,6 @@ class SplitCalculator {
     );
   }
 
-  /// Formats kopecks as Russian rubles, e.g. `4 500 ₽` or `3 333,34 ₽`.
   static String formatKopecks(int kopecks, {bool withCurrency = true}) {
     final isNegative = kopecks < 0;
     final absKopecks = kopecks.abs();
@@ -156,7 +145,6 @@ class SplitCalculator {
     return '$sign$rublesFormatted$fraction$suffix';
   }
 
-  /// Formats kopecks for numeric text inputs without currency or spaces.
   static String formatKopecksForInput(int kopecks) {
     if (kopecks <= 0) return '';
     final rubles = kopecks ~/ 100;
@@ -165,7 +153,6 @@ class SplitCalculator {
     return '$rubles,${remKopecks.toString().padLeft(2, '0')}';
   }
 
-  /// Parses a ruble string such as `"4 500"`, `"120.5"`, or `"120,34"` into kopecks.
   static int? parseRublesToKopecks(String raw) {
     final cleaned = raw
         .replaceAll('₽', '')
