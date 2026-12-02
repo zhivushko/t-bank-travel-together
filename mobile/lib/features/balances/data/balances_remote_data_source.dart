@@ -5,6 +5,7 @@ import 'dart:io';
 import 'package:http/http.dart' as http;
 
 import '../../../l10n/app_strings.dart';
+import '../../expenses/domain/utils/temp_id_generator.dart';
 import '../domain/models/member_balance.dart';
 import '../domain/models/settlement_transfer.dart';
 import '../domain/models/suggested_transfer.dart';
@@ -75,6 +76,7 @@ abstract class BalancesRemoteDataSource {
   });
 
   Future<SettlementTransfer> updateTransferStatus({
+    required String tripId,
     required String transferId,
     required TransferStatus status,
   });
@@ -115,12 +117,21 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
 
   @override
   Future<BalancesSummary> fetchBalances(String tripId) async {
-    final response = await _send(
-      () async => _client
-          .get(_uri('/trips/$tripId/balances'), headers: await _headers())
-          .timeout(timeout),
-    );
-    final map = _decodeObject(utf8.decode(response.bodyBytes));
+    final headers = await _headers();
+    final responses = await Future.wait([
+      _send(
+        () async => _client
+            .get(_uri('/trips/$tripId/balances'), headers: headers)
+            .timeout(timeout),
+      ),
+      _send(
+        () async => _client
+            .get(_uri('/trips/$tripId/transfers'), headers: headers)
+            .timeout(timeout),
+      ),
+    ]);
+    final map = _decodeObject(utf8.decode(responses[0].bodyBytes));
+    final transfersMap = _decodeObject(utf8.decode(responses[1].bodyBytes));
 
     final rawMembers =
         (map['member_balances'] ?? map['members'] ?? const []) as List<dynamic>;
@@ -128,7 +139,10 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
         (map['suggested_transfers'] ?? map['suggestions'] ?? const [])
             as List<dynamic>;
     final rawTransfers =
-        (map['transfers'] ?? map['settlement_transfers'] ?? const [])
+        (transfersMap['items'] ??
+                map['transfers'] ??
+                map['settlement_transfers'] ??
+                const [])
             as List<dynamic>;
 
     return BalancesSummary(
@@ -155,15 +169,13 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
     required int amountKopecks,
   }) async {
     final payload = <String, dynamic>{
-      'trip_id': tripId,
-      'from_user_id': fromUserId,
-      'to_user_id': toUserId,
-      'amount_kopecks': amountKopecks,
+      'debtor_user_id': fromUserId,
+      'amount': amountKopecks,
     };
     await _send(
       () async => _client
           .post(
-            _uri('/transfers/remind'),
+            _uri('/trips/$tripId/transfers/remind'),
             headers: await _headers(),
             body: jsonEncode(payload),
           )
@@ -183,12 +195,11 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
   }) async {
     final trimmedComment = comment?.trim();
     final payload = <String, dynamic>{
-      'from_user_id': fromUserId,
       'to_user_id': toUserId,
-      'amount_kopecks': amountKopecks,
-      'bank': bank.apiValue,
+      'amount': amountKopecks,
+      'bank_hint': bank.apiValue,
       'sticker': sticker,
-      'status': TransferStatus.markedPaid.apiValue,
+      'client_temp_id': TempIdGenerator.generate(),
       if (trimmedComment != null && trimmedComment.isNotEmpty)
         'comment': trimmedComment,
     };
@@ -207,6 +218,7 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
 
   @override
   Future<SettlementTransfer> updateTransferStatus({
+    required String tripId,
     required String transferId,
     required TransferStatus status,
   }) async {
@@ -218,15 +230,12 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
         'Transfer status update requires CONFIRMED or REJECTED',
       );
     }
-    final payload = <String, dynamic>{
-      'status': status.apiValue,
-    };
+    final action = status == TransferStatus.confirmed ? 'confirm' : 'reject';
     final response = await _send(
       () async => _client
-          .patch(
-            _uri('/transfers/$transferId'),
+          .post(
+            _uri('/trips/$tripId/transfers/$transferId/$action'),
             headers: await _headers(),
-            body: jsonEncode(payload),
           )
           .timeout(timeout),
     );
@@ -269,7 +278,16 @@ class HttpBalancesRemoteDataSource implements BalancesRemoteDataSource {
         final decoded = jsonDecode(utf8.decode(response.bodyBytes));
         if (decoded is Map<String, dynamic>) {
           final serverMsg = decoded['detail'] ?? decoded['message'];
-          if (serverMsg != null) {
+          if (serverMsg is String && serverMsg.isNotEmpty) {
+            detail = serverMsg;
+          } else if (serverMsg is List && serverMsg.isNotEmpty) {
+            final first = serverMsg.first;
+            if (first is Map && first['msg'] != null) {
+              detail = first['msg'].toString();
+            } else {
+              detail = first.toString();
+            }
+          } else if (serverMsg != null) {
             detail = serverMsg.toString();
           }
         }
@@ -460,6 +478,7 @@ class MockBalancesRemoteDataSource implements BalancesRemoteDataSource {
 
   @override
   Future<SettlementTransfer> updateTransferStatus({
+    required String tripId,
     required String transferId,
     required TransferStatus status,
   }) async {

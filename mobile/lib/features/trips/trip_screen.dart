@@ -177,6 +177,12 @@ class _TripScreenState extends State<TripScreen> {
   Future<void> _openExpenseDetail(TripDetail trip, Expense expense) async {
     final expRepo = widget.expensesRepository;
     if (expRepo == null) return;
+    final organizer = trip.members.any(
+      (member) => member.userId == widget.user.id && member.isOrganizer,
+    );
+    final canEdit =
+        trip.summary.isActive &&
+        (organizer || expense.payerId == widget.user.id);
     await Navigator.of(context).push<void>(
       MaterialPageRoute(
         builder: (_) => ExpenseDetailScreen(
@@ -185,7 +191,8 @@ class _TripScreenState extends State<TripScreen> {
           repository: expRepo,
           currentUserId: widget.user.id,
           currentUserName: widget.user.name,
-          onEditTap: (target) => _openEditExpense(trip, target),
+          canManageDisputes: trip.summary.isActive && organizer,
+          onEditTap: canEdit ? (target) => _openEditExpense(trip, target) : null,
         ),
       ),
     );
@@ -198,10 +205,13 @@ class _TripScreenState extends State<TripScreen> {
   ) {
     final controller = DefaultTabController.maybeOf(tabContext);
     if (controller == null) return;
-    if (targetType == 'transfer' || targetType == 'balance') {
+    final normalized = targetType.trim().toUpperCase();
+    if (normalized == 'TRANSFER' || normalized == 'BALANCE') {
       controller.animateTo(1);
-    } else if (targetType == 'plan_event' || targetType == 'plan') {
+    } else if (normalized == 'PLAN_EVENT' || normalized == 'PLAN') {
       controller.animateTo(2);
+    } else if (normalized == 'TRIP') {
+      controller.animateTo(3);
     } else {
       controller.animateTo(0);
     }

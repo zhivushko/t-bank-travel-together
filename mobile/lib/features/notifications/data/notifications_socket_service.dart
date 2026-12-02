@@ -89,11 +89,12 @@ class WebSocketNotificationsClient implements NotificationsSocketClient {
       final decoded = jsonDecode(raw);
       if (decoded is! Map<String, dynamic>) return;
 
-      final rawNotif = decoded['notification'];
+      final rawNotif = decoded['payload'] ?? decoded['notification'];
       final AppNotification? notification;
       if (rawNotif is Map<String, dynamic>) {
         notification = AppNotification.fromJson(rawNotif);
-      } else if (decoded.containsKey('id') && decoded.containsKey('title')) {
+      } else if (decoded.containsKey('id') &&
+          (decoded.containsKey('text') || decoded.containsKey('title'))) {
         notification = AppNotification.fromJson(decoded);
       } else {
         notification = null;

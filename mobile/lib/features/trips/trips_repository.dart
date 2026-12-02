@@ -155,6 +155,15 @@ class TripsRepository {
   Future<TripDetail> complete(String id) async =>
       TripDetail.fromJson(await api.request('POST', '/trips/$id/complete'));
 
+  Future<TripDetail> updateTrip(String id, Json body) async =>
+      TripDetail.fromJson(
+        await api.request('PATCH', '/trips/$id', body: body),
+      );
+
+  Future<void> removeMember(String tripId, String userId) async {
+    await api.request('DELETE', '/trips/$tripId/members/$userId');
+  }
+
   Future<List<PlanEvent>> plan(String id) =>
       _list('/trips/$id/plan-events/', PlanEvent.fromJson);
 

@@ -21,16 +21,24 @@ class SuggestedTransfer {
   String get uniqueKey => '${fromUserId}_$toUserId';
 
   factory SuggestedTransfer.fromJson(Map<String, dynamic> json) {
+    final fromUser = json['from_user'] is Map<String, dynamic>
+        ? json['from_user'] as Map<String, dynamic>
+        : null;
+    final toUser = json['to_user'] is Map<String, dynamic>
+        ? json['to_user'] as Map<String, dynamic>
+        : null;
     return SuggestedTransfer(
-      fromUserId: (json['from_user_id'] ?? '').toString(),
+      fromUserId: (fromUser?['id'] ?? json['from_user_id'] ?? '').toString(),
       fromUserName:
-          (json['from_user_name'] ??
+          (fromUser?['name'] ??
+                  json['from_user_name'] ??
                   json['from_name'] ??
                   AppStrings.memberFallback)
               .toString(),
-      toUserId: (json['to_user_id'] ?? '').toString(),
+      toUserId: (toUser?['id'] ?? json['to_user_id'] ?? '').toString(),
       toUserName:
-          (json['to_user_name'] ??
+          (toUser?['name'] ??
+                  json['to_user_name'] ??
                   json['to_name'] ??
                   AppStrings.memberFallback)
               .toString(),
@@ -38,7 +46,7 @@ class SuggestedTransfer {
         json['amount_kopecks'] ?? json['amount'],
       ),
       lastRemindedAt: json['last_reminded_at'] != null
-          ? DateTime.tryParse(json['last_reminded_at'].toString())
+          ? DateTime.tryParse(json['last_reminded_at'].toString())?.toLocal()
           : null,
     );
   }

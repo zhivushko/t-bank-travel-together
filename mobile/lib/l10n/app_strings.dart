@@ -96,6 +96,7 @@ abstract final class AppStrings {
   static const categoryFood = 'Еда';
   static const categoryHousing = 'Жильё';
   static const categoryTransport = 'Транспорт';
+  static const categoryServices = 'Услуги';
   static const categoryTickets = 'Билеты';
   static const categoryEntertainment = 'Развлечения';
   static const categoryOther = 'Другое';
@@ -270,6 +271,15 @@ abstract final class AppStrings {
   static const demoOnline = 'Онлайн';
   static const demoOffline = 'Оффлайн';
   static const demoQuickLogin = 'Демо-вход без сервера';
+  static const serverConfigButton = 'Настроить адрес сервера (BASE_URL)';
+  static const serverConfigTitle = 'Адрес сервера API';
+  static const serverConfigHint = 'https://xxxx-xxxx.trycloudflare.com';
+  static const serverConfigHelper =
+      'Укажите ссылку Cloudflare Tunnel или оставьте пустым для демо-режима.';
+  static const serverConfigInvalid =
+      'Введите корректный URL (например https://xxxx.trycloudflare.com)';
+  static const serverModeDemo = 'Режим: демо (без сервера)';
+  static String serverModeRemote(String url) => 'Сервер: $url';
   static const tripActiveBadge = 'Активна';
   static const tabExpenses = 'Расходы';
   static const tabBalances = 'Баланс';

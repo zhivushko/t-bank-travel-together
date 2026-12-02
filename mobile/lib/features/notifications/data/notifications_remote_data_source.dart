@@ -87,7 +87,7 @@ class HttpNotificationsRemoteDataSource
   Future<void> markAsRead(String notificationId) async {
     await _send(
       () async => _client
-          .patch(
+          .post(
             _uri('/notifications/$notificationId/read'),
             headers: await _headers(),
           )

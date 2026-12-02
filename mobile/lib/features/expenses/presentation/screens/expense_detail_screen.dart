@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter/material.dart';
@@ -19,6 +20,7 @@ class ExpenseDetailScreen extends StatefulWidget {
     required this.repository,
     required this.currentUserId,
     required this.currentUserName,
+    this.canManageDisputes = true,
     this.onEditTap,
   });
 
@@ -27,6 +29,7 @@ class ExpenseDetailScreen extends StatefulWidget {
   final ExpensesRepository repository;
   final String currentUserId;
   final String currentUserName;
+  final bool canManageDisputes;
   final Future<Expense?> Function(Expense expense)? onEditTap;
 
   @override
@@ -42,6 +45,24 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
     super.initState();
     _expense = widget.initialExpense;
     widget.repository.addListener(_syncFromCache);
+    if (_expense.id != null) {
+      unawaited(_refreshDetail(_expense.id!));
+    }
+  }
+
+  Future<void> _refreshDetail(String expenseId) async {
+    try {
+      final detailed = await widget.repository.getExpenseDetail(
+        widget.tripId,
+        expenseId,
+      );
+      if (!mounted || detailed == null) return;
+      setState(() {
+        _expense = detailed;
+      });
+    } catch (_) {
+      return;
+    }
   }
 
   @override
@@ -364,6 +385,7 @@ class _ExpenseDetailScreenState extends State<ExpenseDetailScreen> {
           _DisputesSection(
             disputes: _expense.disputes,
             busy: _busy,
+            canManageDisputes: widget.canManageDisputes,
             onResolve: (dispute) =>
                 _closeDisputeFlow(dispute, DisputeStatus.resolved),
             onCancel: (dispute) =>
@@ -602,12 +624,14 @@ class _DisputesSection extends StatelessWidget {
   const _DisputesSection({
     required this.disputes,
     required this.busy,
+    required this.canManageDisputes,
     required this.onResolve,
     required this.onCancel,
   });
 
   final List<Dispute> disputes;
   final bool busy;
+  final bool canManageDisputes;
   final ValueChanged<Dispute> onResolve;
   final ValueChanged<Dispute> onCancel;
 
@@ -641,6 +665,7 @@ class _DisputesSection extends StatelessWidget {
               _DisputeCard(
                 dispute: disputes[i],
                 busy: busy,
+                canManageDisputes: canManageDisputes,
                 onResolve: () => onResolve(disputes[i]),
                 onCancel: () => onCancel(disputes[i]),
               ),
@@ -656,12 +681,14 @@ class _DisputeCard extends StatelessWidget {
   const _DisputeCard({
     required this.dispute,
     required this.busy,
+    required this.canManageDisputes,
     required this.onResolve,
     required this.onCancel,
   });
 
   final Dispute dispute;
   final bool busy;
+  final bool canManageDisputes;
   final VoidCallback onResolve;
   final VoidCallback onCancel;
 
@@ -756,7 +783,7 @@ class _DisputeCard extends StatelessWidget {
               ),
             ),
           ],
-          if (dispute.status.isOpen) ...[
+          if (dispute.status.isOpen && canManageDisputes) ...[
             const SizedBox(height: 10),
             Row(
               children: [

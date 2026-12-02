@@ -220,7 +220,30 @@ class ExpensesLocalStore {
     List<Expense> remoteExpenses,
   ) async {
     final local = loadExpenses(tripId);
-    final merged = List<Expense>.from(remoteExpenses);
+    final merged = <Expense>[];
+
+    for (final remote in remoteExpenses) {
+      if (remote.disputes.isEmpty) {
+        final localMatch = local.where(
+          (item) =>
+              (remote.id != null && item.id == remote.id) ||
+              (remote.clientTempId.isNotEmpty &&
+                  item.clientTempId == remote.clientTempId),
+        );
+        if (localMatch.isNotEmpty && localMatch.first.disputes.isNotEmpty) {
+          final preserved = localMatch.first.disputes;
+          merged.add(
+            remote.copyWith(
+              disputes: preserved,
+              isDisputed:
+                  remote.isDisputed || preserved.any((d) => d.status.isOpen),
+            ),
+          );
+          continue;
+        }
+      }
+      merged.add(remote);
+    }
 
     for (final localItem in local) {
       if (localItem.isSynced) continue;

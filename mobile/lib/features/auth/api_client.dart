@@ -54,8 +54,18 @@ class ApiClient {
           String? detail;
           try {
             final decoded = jsonDecode(content);
-            if (decoded is Map && decoded['detail'] is String) {
-              detail = decoded['detail'] as String;
+            if (decoded is Map) {
+              final rawDetail = decoded['detail'] ?? decoded['message'];
+              if (rawDetail is String && rawDetail.isNotEmpty) {
+                detail = rawDetail;
+              } else if (rawDetail is List && rawDetail.isNotEmpty) {
+                final first = rawDetail.first;
+                if (first is Map && first['msg'] != null) {
+                  detail = first['msg'].toString();
+                } else {
+                  detail = first.toString();
+                }
+              }
             }
           } on FormatException catch (_) {
             detail = null;
