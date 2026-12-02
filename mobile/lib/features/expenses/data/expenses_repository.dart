@@ -142,6 +142,19 @@ class ExpensesRepository extends ChangeNotifier {
   List<PlanEventRef> getCachedPlanEvents(String tripId) =>
       localStore.loadPlanEvents(tripId);
 
+  Future<Expense?> getExpenseDetail(String tripId, String expenseId) async {
+    if (!await _networkStatus.isConnected) return null;
+    try {
+      final detail = await remote.fetchExpenseDetail(tripId, expenseId);
+      await localStore.upsertExpense(tripId, detail);
+      notifyListeners();
+      return detail;
+    } on ExpensesApiException catch (e) {
+      if (e.isRetryableOffline) return null;
+      rethrow;
+    }
+  }
+
   Future<Expense> createExpense(String tripId, Expense draft) async {
     final clientTempId = draft.clientTempId.isNotEmpty
         ? draft.clientTempId
@@ -238,8 +251,11 @@ class ExpensesRepository extends ChangeNotifier {
     }
 
     try {
-      final syncedDispute =
-          await remote.createDispute(resolvedExpenseId, optimisticDispute);
+      final syncedDispute = await remote.createDispute(
+        tripId,
+        resolvedExpenseId,
+        optimisticDispute,
+      );
       if (syncedDispute.id != null) {
         await localStore.saveTempIdMapping(
           optimisticDispute.clientTempId,
@@ -289,9 +305,16 @@ class ExpensesRepository extends ChangeNotifier {
 
     final resolvedDisputeId =
         dispute.id ?? localStore.loadTempIdMap()[dispute.clientTempId];
+    final resolvedExpenseId =
+        expense.id ?? localStore.loadTempIdMap()[expense.clientTempId];
 
-    if (resolvedDisputeId == null || !await _networkStatus.isConnected) {
-      _isOnline = resolvedDisputeId == null ? _isOnline : false;
+    if (resolvedDisputeId == null ||
+        resolvedExpenseId == null ||
+        !await _networkStatus.isConnected) {
+      _isOnline =
+          (resolvedDisputeId == null || resolvedExpenseId == null)
+              ? _isOnline
+              : false;
       await _enqueueCloseDispute(
         tripId,
         dispute: closedLocal,
@@ -303,6 +326,8 @@ class ExpensesRepository extends ChangeNotifier {
 
     try {
       final synced = await remote.closeDispute(
+        tripId,
+        resolvedExpenseId,
         resolvedDisputeId,
         status: status,
         resolutionComment: resolutionComment,
@@ -466,7 +491,11 @@ class ExpensesRepository extends ChangeNotifier {
             isNetworkError: true,
           );
         }
-        final synced = await remote.createDispute(resolvedExpenseId, dispute);
+        final synced = await remote.createDispute(
+          item.tripId,
+          resolvedExpenseId,
+          dispute,
+        );
         if (synced.id != null) {
           await localStore.saveTempIdMapping(
             dispute.clientTempId,
@@ -481,28 +510,28 @@ class ExpensesRepository extends ChangeNotifier {
             DisputeStatus.fromApi(item.payload['target_status'] as String?);
         final comment = item.payload['resolution_comment'] as String?;
         final resolvedDisputeId = dispute.id ?? idMap[dispute.clientTempId];
-        if (resolvedDisputeId == null) {
+        final resolvedExpenseId = dispute.expenseId ??
+            (dispute.expenseClientTempId != null
+                ? idMap[dispute.expenseClientTempId!]
+                : null);
+        if (resolvedDisputeId == null || resolvedExpenseId == null) {
           throw const ExpensesApiException(
             message: AppStrings.waitingDisputeSync,
             isNetworkError: true,
           );
         }
         final synced = await remote.closeDispute(
+          item.tripId,
+          resolvedExpenseId,
           resolvedDisputeId,
           status: status,
           resolutionComment: comment,
         );
-        final resolvedExpenseId = dispute.expenseId ??
-            (dispute.expenseClientTempId != null
-                ? idMap[dispute.expenseClientTempId!]
-                : null);
-        if (resolvedExpenseId != null) {
-          await _updateCachedExpenseDispute(
-            item.tripId,
-            resolvedExpenseId,
-            synced,
-          );
-        }
+        await _updateCachedExpenseDispute(
+          item.tripId,
+          resolvedExpenseId,
+          synced,
+        );
     }
   }
 
@@ -520,7 +549,7 @@ class ExpensesRepository extends ChangeNotifier {
 
   Future<Expense> _sendUpdateExpense(Expense expense) async {
     var ready = await _uploadPendingReceiptIfNeeded(expense);
-    final updated = await remote.updateExpense(ready.id!, ready);
+    final updated = await remote.updateExpense(ready.tripId, ready.id!, ready);
     return updated.copyWith(
       localReceiptPath: ready.localReceiptPath,
       isSynced: true,

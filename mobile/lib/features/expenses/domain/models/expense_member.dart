@@ -59,12 +59,13 @@ class PlanEventRef {
   String get effectiveId => id ?? clientTempId ?? title;
 
   factory PlanEventRef.fromJson(Map<String, dynamic> json) {
+    final rawDate = json['scheduled_at'] ?? json['starts_at'];
     return PlanEventRef(
       id: json['id']?.toString(),
       clientTempId: json['client_temp_id']?.toString(),
       title: (json['title'] ?? '').toString(),
-      startsAt: json['starts_at'] != null
-          ? DateTime.tryParse(json['starts_at'].toString())
+      startsAt: rawDate != null
+          ? DateTime.tryParse(rawDate.toString())?.toLocal()
           : null,
       isSynced: json['is_synced'] as bool? ?? json['id'] != null,
     );

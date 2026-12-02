@@ -47,6 +47,8 @@ class ExpenseUiHelpers {
         return Icons.hotel_rounded;
       case ExpenseCategory.transport:
         return Icons.directions_car_rounded;
+      case ExpenseCategory.services:
+        return Icons.miscellaneous_services_rounded;
       case ExpenseCategory.tickets:
         return Icons.confirmation_number_rounded;
       case ExpenseCategory.entertainment:
@@ -64,6 +66,7 @@ class ExpenseUiHelpers {
         return TravelColors.categoryHousingBackground;
       case ExpenseCategory.transport:
         return TravelColors.categoryTransportBackground;
+      case ExpenseCategory.services:
       case ExpenseCategory.tickets:
         return TravelColors.categoryTicketsBackground;
       case ExpenseCategory.entertainment:
@@ -81,6 +84,7 @@ class ExpenseUiHelpers {
         return TravelColors.categoryHousingIcon;
       case ExpenseCategory.transport:
         return TravelColors.categoryTransportIcon;
+      case ExpenseCategory.services:
       case ExpenseCategory.tickets:
         return TravelColors.categoryTicketsIcon;
       case ExpenseCategory.entertainment:

@@ -23,20 +23,33 @@ class MemberBalance {
   bool get isSettled => netBalanceKopecks == 0;
 
   factory MemberBalance.fromJson(Map<String, dynamic> json) {
+    final user = json['user'] is Map<String, dynamic>
+        ? json['user'] as Map<String, dynamic>
+        : null;
     final paid = parseMoneyKopecks(
-      json['paid_kopecks'] ?? json['paid'] ?? json['total_paid'],
+      json['paid_amount'] ??
+          json['paid_kopecks'] ??
+          json['paid'] ??
+          json['total_paid'],
     );
     final owed = parseMoneyKopecks(
-      json['owed_kopecks'] ?? json['owed'] ?? json['total_owed'],
+      json['share_amount'] ??
+          json['owed_kopecks'] ??
+          json['owed'] ??
+          json['total_owed'],
     );
     final rawNet = json['net_balance_kopecks'] ?? json['net_balance'];
     final net = rawNet != null ? parseMoneyKopecks(rawNet) : (paid - owed);
 
     return MemberBalance(
-      userId: (json['user_id'] ?? json['id'] ?? '').toString(),
-      name: (json['name'] ?? json['display_name'] ?? AppStrings.memberFallback)
-          .toString(),
-      avatarUrl: json['avatar_url'] as String?,
+      userId: (user?['id'] ?? json['user_id'] ?? json['id'] ?? '').toString(),
+      name:
+          (user?['name'] ??
+                  json['name'] ??
+                  json['display_name'] ??
+                  AppStrings.memberFallback)
+              .toString(),
+      avatarUrl: (user?['avatar_url'] ?? json['avatar_url']) as String?,
       paidKopecks: paid,
       owedKopecks: owed,
       netBalanceKopecks: net,

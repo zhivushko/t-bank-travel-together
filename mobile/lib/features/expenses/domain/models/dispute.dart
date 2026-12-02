@@ -58,15 +58,24 @@ class Dispute {
   factory Dispute.fromJson(Map<String, dynamic> json) {
     final id = json['id']?.toString();
     final tempId = (json['client_temp_id'] ?? id ?? '').toString();
+    final author = json['author'] is Map<String, dynamic>
+        ? json['author'] as Map<String, dynamic>
+        : null;
+    final closedRaw = json['resolved_at'] ?? json['closed_at'];
     return Dispute(
       id: id,
       clientTempId: tempId,
       expenseId: json['expense_id']?.toString(),
       expenseClientTempId: json['expense_client_temp_id']?.toString(),
-      openedByUserId: (json['opened_by_user_id'] ?? json['author_id'] ?? '')
-          .toString(),
+      openedByUserId:
+          (author?['id'] ??
+                  json['opened_by_user_id'] ??
+                  json['author_id'] ??
+                  '')
+              .toString(),
       openedByName:
-          (json['opened_by_name'] ??
+          (author?['name'] ??
+                  json['opened_by_name'] ??
                   json['author_name'] ??
                   AppStrings.memberFallback)
               .toString(),
@@ -74,10 +83,11 @@ class Dispute {
       status: DisputeStatus.fromApi(json['status'] as String?),
       resolutionComment: json['resolution_comment'] as String?,
       createdAt: json['created_at'] != null
-          ? DateTime.tryParse(json['created_at'].toString()) ?? DateTime.now()
+          ? DateTime.tryParse(json['created_at'].toString())?.toLocal() ??
+                DateTime.now()
           : DateTime.now(),
-      closedAt: json['closed_at'] != null
-          ? DateTime.tryParse(json['closed_at'].toString())
+      closedAt: closedRaw != null
+          ? DateTime.tryParse(closedRaw.toString())?.toLocal()
           : null,
       isSynced: json['is_synced'] as bool? ?? id != null,
     );
@@ -103,9 +113,11 @@ class Dispute {
 
   Map<String, dynamic> toCreatePayload() {
     return {
-      'client_temp_id': clientTempId,
-      'opened_by_user_id': openedByUserId,
-      'reason': reason,
+      if (RegExp(
+        r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$',
+      ).hasMatch(clientTempId))
+        'client_temp_id': clientTempId,
+      'comment': reason,
     };
   }
 

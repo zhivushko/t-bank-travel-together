@@ -4,6 +4,7 @@ import 'package:app_links/app_links.dart';
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'core/api_config.dart';
 import 'features/auth/api_client.dart';
 import 'features/balances/data/balances_remote_data_source.dart';
 import 'features/expenses/expenses.dart';
@@ -12,29 +13,74 @@ import 'features/notifications/data/notifications_socket_service.dart';
 import 'l10n/app_strings.dart';
 import 'travel_app.dart';
 
-const String _apiBaseUrl = String.fromEnvironment('API_BASE_URL');
-
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   final prefs = await SharedPreferences.getInstance();
   final links = AppLinks().uriLinkStream;
 
-  if (_apiBaseUrl.isNotEmpty) {
-    runApp(TravelApp(links: links, prefs: prefs));
-    return;
-  }
-
-  runApp(_DemoTravelAppHost(links: links, prefs: prefs));
+  runApp(_TravelAppRoot(links: links, prefs: prefs));
 }
 
-class _DemoTravelAppHost extends StatefulWidget {
-  const _DemoTravelAppHost({
+class _TravelAppRoot extends StatefulWidget {
+  const _TravelAppRoot({
     required this.links,
     required this.prefs,
   });
 
   final Stream<Uri> links;
   final SharedPreferences prefs;
+
+  @override
+  State<_TravelAppRoot> createState() => _TravelAppRootState();
+}
+
+class _TravelAppRootState extends State<_TravelAppRoot> {
+  late ApiConfig? _apiConfig = ApiConfig.resolve(widget.prefs);
+
+  Future<void> _updateServerUrl(String? rawUrl) async {
+    await ApiConfig.saveRawUrl(widget.prefs, rawUrl);
+    if (!mounted) return;
+    setState(() {
+      _apiConfig = rawUrl == null || rawUrl.trim().isEmpty
+          ? null
+          : ApiConfig.fromRawUrl(rawUrl);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final config = _apiConfig;
+    if (config != null) {
+      return TravelApp(
+        key: ValueKey('remote:${config.apiBaseUrl}'),
+        links: widget.links,
+        prefs: widget.prefs,
+        apiConfig: config,
+        serverUrl: config.origin,
+        onConfigureServerUrl: _updateServerUrl,
+      );
+    }
+
+    return _DemoTravelAppHost(
+      key: const ValueKey('demo'),
+      links: widget.links,
+      prefs: widget.prefs,
+      onConfigureServerUrl: _updateServerUrl,
+    );
+  }
+}
+
+class _DemoTravelAppHost extends StatefulWidget {
+  const _DemoTravelAppHost({
+    super.key,
+    required this.links,
+    required this.prefs,
+    this.onConfigureServerUrl,
+  });
+
+  final Stream<Uri> links;
+  final SharedPreferences prefs;
+  final Future<void> Function(String? url)? onConfigureServerUrl;
 
   @override
   State<_DemoTravelAppHost> createState() => _DemoTravelAppHostState();
@@ -76,6 +122,7 @@ class _DemoTravelAppHostState extends State<_DemoTravelAppHost> {
       networkStatus: _network,
       onToggleOffline: () => _network.setOnline(!_network.currentOnline),
       enableDemoQuickLogin: true,
+      onConfigureServerUrl: widget.onConfigureServerUrl,
     );
   }
 }
@@ -419,6 +466,18 @@ class _DemoExpensesRemoteDataSource implements ExpensesRemoteDataSource {
   }
 
   @override
+  Future<Expense> fetchExpenseDetail(String tripId, String expenseId) async {
+    final items = _listFor(tripId);
+    return items.firstWhere(
+      (item) => item.id == expenseId,
+      orElse: () => throw const ExpensesApiException(
+        message: 'Расход не найден',
+        statusCode: 404,
+      ),
+    );
+  }
+
+  @override
   Future<Expense> createExpense(String tripId, Expense expense) async {
     final items = _listFor(tripId);
     final existingIdx = items.indexWhere(
@@ -434,8 +493,12 @@ class _DemoExpensesRemoteDataSource implements ExpensesRemoteDataSource {
   }
 
   @override
-  Future<Expense> updateExpense(String expenseId, Expense expense) async {
-    final items = _listFor(expense.tripId);
+  Future<Expense> updateExpense(
+    String tripId,
+    String expenseId,
+    Expense expense,
+  ) async {
+    final items = _listFor(tripId);
     final idx = items.indexWhere((item) => item.id == expenseId);
     final updated = expense.copyWith(id: expenseId, isSynced: true);
     if (idx >= 0) {
@@ -445,10 +508,8 @@ class _DemoExpensesRemoteDataSource implements ExpensesRemoteDataSource {
   }
 
   @override
-  Future<void> deleteExpense(String expenseId) async {
-    for (final list in _byTrip.values) {
-      list.removeWhere((item) => item.id == expenseId);
-    }
+  Future<void> deleteExpense(String tripId, String expenseId) async {
+    _listFor(tripId).removeWhere((item) => item.id == expenseId);
   }
 
   @override
@@ -465,52 +526,56 @@ class _DemoExpensesRemoteDataSource implements ExpensesRemoteDataSource {
   }
 
   @override
-  Future<Dispute> createDispute(String expenseId, Dispute dispute) async {
+  Future<Dispute> createDispute(
+    String tripId,
+    String expenseId,
+    Dispute dispute,
+  ) async {
     _seq++;
     final created = dispute.copyWith(
       id: 'disp-$_seq',
       expenseId: expenseId,
       isSynced: true,
     );
-    for (final list in _byTrip.values) {
-      final idx = list.indexWhere((item) => item.id == expenseId);
-      if (idx >= 0) {
-        final exp = list[idx];
-        list[idx] = exp.copyWith(
-          isDisputed: true,
-          disputes: [...exp.disputes, created],
-        );
-        break;
-      }
+    final list = _listFor(tripId);
+    final idx = list.indexWhere((item) => item.id == expenseId);
+    if (idx >= 0) {
+      final exp = list[idx];
+      list[idx] = exp.copyWith(
+        isDisputed: true,
+        disputes: [...exp.disputes, created],
+      );
     }
     return created;
   }
 
   @override
   Future<Dispute> closeDispute(
+    String tripId,
+    String expenseId,
     String disputeId, {
     required DisputeStatus status,
     String? resolutionComment,
   }) async {
-    for (final list in _byTrip.values) {
-      for (var i = 0; i < list.length; i++) {
-        final exp = list[i];
-        final dIdx = exp.disputes.indexWhere((d) => d.id == disputeId);
-        if (dIdx >= 0) {
-          final updatedDispute = exp.disputes[dIdx].copyWith(
-            status: status,
-            resolutionComment: resolutionComment,
-            closedAt: DateTime.now(),
-            isSynced: true,
-          );
-          final nextDisputes = List<Dispute>.from(exp.disputes);
-          nextDisputes[dIdx] = updatedDispute;
-          list[i] = exp.copyWith(
-            disputes: nextDisputes,
-            isDisputed: nextDisputes.any((d) => d.status.isOpen),
-          );
-          return updatedDispute;
-        }
+    final list = _listFor(tripId);
+    for (var i = 0; i < list.length; i++) {
+      final exp = list[i];
+      if (exp.id != expenseId) continue;
+      final dIdx = exp.disputes.indexWhere((d) => d.id == disputeId);
+      if (dIdx >= 0) {
+        final updatedDispute = exp.disputes[dIdx].copyWith(
+          status: status,
+          resolutionComment: resolutionComment,
+          closedAt: DateTime.now(),
+          isSynced: true,
+        );
+        final nextDisputes = List<Dispute>.from(exp.disputes);
+        nextDisputes[dIdx] = updatedDispute;
+        list[i] = exp.copyWith(
+          disputes: nextDisputes,
+          isDisputed: nextDisputes.any((d) => d.status.isOpen),
+        );
+        return updatedDispute;
       }
     }
     return Dispute(

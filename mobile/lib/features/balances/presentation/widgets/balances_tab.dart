@@ -149,8 +149,10 @@ class _BalancesTabState extends State<BalancesTab> {
                         transfer: transfer,
                         canRespond: canRespond,
                         isUpdating: repo.isUpdatingTransfer(transfer.id),
-                        onConfirm: () => repo.confirmTransfer(transfer.id),
-                        onReject: () => repo.rejectTransfer(transfer.id),
+                        onConfirm: () =>
+                            repo.confirmTransfer(widget.tripId, transfer.id),
+                        onReject: () =>
+                            repo.rejectTransfer(widget.tripId, transfer.id),
                       ),
                     );
                   }),

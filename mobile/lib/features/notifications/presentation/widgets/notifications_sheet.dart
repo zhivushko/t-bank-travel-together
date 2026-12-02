@@ -132,7 +132,10 @@ class NotificationsSheet extends StatelessWidget {
                             notification: item,
                             onTap: () async {
                               await repository.markAsRead(item.id);
-                              if (item.hasDeepLink) {
+                              if (item.targetType != null &&
+                                  item.targetType!.isNotEmpty &&
+                                  item.targetId != null &&
+                                  item.targetId!.isNotEmpty) {
                                 onNavigate?.call(
                                   item.targetType!,
                                   item.targetId!,

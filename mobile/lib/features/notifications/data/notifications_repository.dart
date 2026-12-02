@@ -21,6 +21,7 @@ class NotificationsRepository extends ChangeNotifier {
   int? _serverUnreadCount;
   bool _isLoading = false;
   bool _isSocketConnected = false;
+  bool _hasCompletedInitialLoad = false;
   String? _errorMessage;
 
   List<AppNotification> get notifications => _notifications;
@@ -39,7 +40,19 @@ class NotificationsRepository extends ChangeNotifier {
     await _socketSub?.cancel();
     _socketSub = socketClient.events.listen(_onSocketEvent);
     await loadNotifications();
+    _hasCompletedInitialLoad = true;
     await socketClient.connect();
+  }
+
+  Future<void> stop() async {
+    _hasCompletedInitialLoad = false;
+    _isSocketConnected = false;
+    _notifications = const [];
+    _serverUnreadCount = 0;
+    await _socketSub?.cancel();
+    _socketSub = null;
+    await socketClient.disconnect();
+    notifyListeners();
   }
 
   Future<void> loadNotifications() async {
@@ -62,7 +75,11 @@ class NotificationsRepository extends ChangeNotifier {
 
   void _onSocketEvent(NotificationsSocketEvent event) {
     if (event.isConnected != null) {
+      final reconnected = !_isSocketConnected && event.isConnected!;
       _isSocketConnected = event.isConnected!;
+      if (reconnected && _hasCompletedInitialLoad) {
+        unawaited(loadNotifications());
+      }
     }
     if (event.unreadCount != null) {
       _serverUnreadCount = event.unreadCount;
